@@ -4,9 +4,12 @@ import { CalendarDays, Sparkles, CheckCircle2, History, Search, Link2 } from 'lu
 import initialEvents from '../../data/events.json';
 import EventCard from '../../components/events/EventCard';
 import EventFilters from '../../components/events/EventFilters';
+import EventRegistrationForm from '../../components/events/EventRegistrationForm';
+import Modal from '../../components/ui/Modal/Modal';
 import Toast from '../../components/ui/Toast/Toast';
 import useEventRegistrations from '../../hooks/useEventRegistrations';
 import useDebounce from '../../hooks/useDebounce';
+import { useNotifications } from '../../context/NotificationContext';
 import './Events.css';
 
 const EVENT_CATEGORIES = ['All', 'Technical', 'Cultural', 'Sports', 'Entrepreneurship', 'Social Service'];
@@ -214,9 +217,13 @@ function Events() {
   const prevDebouncedQueryRef = useRef(debouncedSearchQuery);
 
   const [toast, setToast] = useState(null);
+  const [waitlistEvent, setWaitlistEvent] = useState(null);
+  const [isSubmittingWaitlist, setIsSubmittingWaitlist] = useState(false);
 
-  // ── 2. Custom Hook: Registrations synced with LocalStorage ──
-  const { isRegistered, totalRegistered } = useEventRegistrations();
+  // ── 2. Custom Hook: Registrations & Waitlist synced with LocalStorage ──
+  const { isRegistered, totalRegistered, getWaitlistPosition, joinWaitlist } =
+    useEventRegistrations();
+  const { addNotification } = useNotifications();
 
   // ── 3. DOM Reference (useRef) ──
   const searchInputRef = useRef(null);
@@ -391,6 +398,47 @@ function Events() {
     searchInputRef.current?.focus();
   }, []);
 
+  // Opens the waitlist modal for a full event when the user clicks "Join Waitlist" on a card.
+  const handleOpenWaitlistModal = useCallback((event) => {
+    setWaitlistEvent(event);
+  }, []);
+
+  // Closes the waitlist modal cleanly.
+  const handleCloseWaitlistModal = useCallback(() => {
+    setWaitlistEvent(null);
+  }, []);
+
+  // Submits the waitlist form, saves the user's waitlist position to LocalStorage, and notifies the user.
+  const handleWaitlistSubmit = useCallback(
+    (formData) => {
+      if (!waitlistEvent) return;
+      setIsSubmittingWaitlist(true);
+
+      setTimeout(() => {
+        const res = joinWaitlist(waitlistEvent, formData);
+        setIsSubmittingWaitlist(false);
+
+        if (res.success) {
+          setWaitlistEvent(null);
+          setToast({ message: res.message, type: 'success' });
+
+          try {
+            addNotification({
+              title: `Waitlist Joined: ${waitlistEvent.title}`,
+              message: `You are #${res.position} on the waitlist.`,
+              type: 'event',
+            });
+          } catch {
+            // Notification context optional safety
+          }
+        } else {
+          setToast({ message: res.message, type: 'error' });
+        }
+      }, 250);
+    },
+    [waitlistEvent, joinWaitlist, addNotification]
+  );
+
   // Copies the current browser URL (including active filters and tab) and displays Toast feedback.
   const handleCopyViewLink = useCallback(async () => {
     const copied = await copyTextToClipboard(window.location.href);
@@ -445,10 +493,30 @@ function Events() {
               key={event.id}
               event={event}
               isRegistered={isRegistered(event.id)}
+              waitlistPosition={getWaitlistPosition(event.id)}
+              onJoinWaitlist={handleOpenWaitlistModal}
             />
           ))}
         </div>
       )}
+
+      {/* ── Waitlist Modal ── */}
+      <Modal
+        isOpen={Boolean(waitlistEvent)}
+        onClose={handleCloseWaitlistModal}
+        title={waitlistEvent ? `Join Waitlist: ${waitlistEvent.title}` : 'Join Waitlist'}
+        size="md"
+      >
+        {waitlistEvent && (
+          <EventRegistrationForm
+            event={waitlistEvent}
+            onSubmit={handleWaitlistSubmit}
+            onCancel={handleCloseWaitlistModal}
+            isSubmitting={isSubmittingWaitlist}
+            isWaitlist
+          />
+        )}
+      </Modal>
 
       {/* ── Toast Feedback Notification ── */}
       <Toast toast={toast} onClose={handleCloseToast} />

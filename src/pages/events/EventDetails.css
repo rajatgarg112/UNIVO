@@ -113,6 +113,30 @@ body.light-theme .event-hero-card {
   color: #f59e0b;
 }
 
+.hero-status-pill.closing-soon {
+  background: rgba(245, 158, 11, 0.18);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.hero-status-pill.waitlisted {
+  background: rgba(139, 92, 246, 0.18);
+  color: #a78bfa;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+}
+
+body.light-theme .hero-status-pill.closing-soon {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+body.light-theme .hero-status-pill.waitlisted {
+  background: rgba(139, 92, 246, 0.12);
+  color: #6d28d9;
+  border-color: rgba(139, 92, 246, 0.3);
+}
+
 .event-hero-title {
   font-size: 28px;
   font-weight: 800;
@@ -472,6 +496,237 @@ body.light-theme .seats-progress-track {
   height: 100%;
   border-radius: 999px;
   transition: width 0.3s ease;
+}
+
+/* Deadline Countdown Box */
+.deadline-countdown-box {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.light-theme .deadline-countdown-box {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.deadline-countdown-box.urgent {
+  border-color: rgba(245, 158, 11, 0.4);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+body.light-theme .deadline-countdown-box.urgent {
+  background: rgba(245, 158, 11, 0.08);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.deadline-countdown-box.closed {
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: #f87171;
+  font-size: 13px;
+  font-weight: 700;
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.25);
+}
+
+body.light-theme .deadline-countdown-box.closed {
+  color: #dc2626;
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.25);
+}
+
+.countdown-box-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.countdown-box-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+body.light-theme .countdown-box-label {
+  color: #64748b;
+}
+
+.closing-soon-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.2);
+  color: #fbbf24;
+}
+
+body.light-theme .closing-soon-pill {
+  color: #b45309;
+}
+
+.countdown-units-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.countdown-unit-item {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 7px 4px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body.light-theme .countdown-unit-item {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}
+
+.countdown-unit-value {
+  font-size: 15px;
+  font-weight: 800;
+  color: #f8fafc;
+  font-variant-numeric: tabular-nums;
+}
+
+body.light-theme .countdown-unit-value {
+  color: #0b1220;
+}
+
+.countdown-unit-name {
+  font-size: 10px;
+  font-weight: 600;
+  color: #94a3b8;
+  text-transform: uppercase;
+}
+
+body.light-theme .countdown-unit-name {
+  color: #64748b;
+}
+
+.pass-status-metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.btn-register-action.waitlist {
+  background: #f59e0b;
+  color: #0b1220;
+  border: none;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.3);
+}
+
+.btn-register-action.waitlist:hover {
+  background: #d97706;
+  color: #ffffff;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.4);
+}
+
+/* Waitlist Card */
+.event-waitlist-card {
+  background: #0B1220;
+  border: 2px dashed rgba(139, 92, 246, 0.45);
+  border-radius: 18px;
+  padding: 22px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+body.light-theme .event-waitlist-card {
+  background: #ffffff;
+  border-color: rgba(139, 92, 246, 0.5);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.06);
+}
+
+.waitlist-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  padding-bottom: 12px;
+}
+
+body.light-theme .waitlist-card-top {
+  border-bottom-color: #f1f5f9;
+}
+
+.waitlist-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #a78bfa;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+body.light-theme .waitlist-badge {
+  color: #6d28d9;
+}
+
+.waitlist-status-pill {
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(139, 92, 246, 0.15);
+  color: #a78bfa;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+body.light-theme .waitlist-status-pill {
+  color: #6d28d9;
+}
+
+.waitlist-position-box {
+  background: rgba(139, 92, 246, 0.12);
+  border: 1px solid rgba(139, 92, 246, 0.25);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+}
+
+.waitlist-position-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: #94a3b8;
+  margin-bottom: 4px;
+}
+
+body.light-theme .waitlist-position-label {
+  color: #64748b;
+}
+
+.waitlist-position-number {
+  font-size: 26px;
+  font-weight: 800;
+  color: #a78bfa;
+}
+
+body.light-theme .waitlist-position-number {
+  color: #6d28d9;
 }
 
 .btn-register-action {

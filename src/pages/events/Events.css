@@ -497,6 +497,8 @@ body.light-theme .event-card:hover {
 .event-card-status-badges {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
@@ -532,9 +534,45 @@ body.light-theme .event-card:hover {
   color: #94a3b8;
 }
 
+.event-status-badge.closing-soon {
+  background: rgba(245, 158, 11, 0.18);
+  color: #f59e0b;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+
+.event-status-badge.waitlisted {
+  background: rgba(139, 92, 246, 0.18);
+  color: #a78bfa;
+  border: 1px solid rgba(139, 92, 246, 0.35);
+}
+
+.event-status-badge.closed {
+  background: rgba(239, 68, 68, 0.14);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.28);
+}
+
 body.light-theme .event-status-badge.past {
   background: #f1f5f9;
   color: #64748b;
+}
+
+body.light-theme .event-status-badge.closing-soon {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+body.light-theme .event-status-badge.waitlisted {
+  background: rgba(139, 92, 246, 0.12);
+  color: #6d28d9;
+  border-color: rgba(139, 92, 246, 0.3);
+}
+
+body.light-theme .event-status-badge.closed {
+  background: rgba(239, 68, 68, 0.1);
+  color: #dc2626;
+  border-color: rgba(239, 68, 68, 0.25);
 }
 
 .event-card-body {
@@ -680,6 +718,27 @@ body.light-theme .seats-progress-bar {
   transition: width 0.3s ease;
 }
 
+.event-waitlist-note {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 11px;
+  color: #a78bfa;
+}
+
+.event-waitlist-note strong {
+  color: #c4b5fd;
+}
+
+body.light-theme .event-waitlist-note {
+  color: #6d28d9;
+}
+
+body.light-theme .event-waitlist-note strong {
+  color: #4c1d95;
+}
+
 /* Footer */
 .event-card-footer {
   display: flex;
@@ -697,6 +756,34 @@ body.light-theme .event-card-footer {
 .event-deadline-notice {
   font-size: 11px;
   color: #94a3b8;
+  font-weight: 600;
+}
+
+.event-deadline-notice.urgent {
+  color: #f59e0b;
+}
+
+.event-deadline-notice.expired {
+  color: #f87171;
+}
+
+body.light-theme .event-deadline-notice {
+  color: #64748b;
+}
+
+body.light-theme .event-deadline-notice.urgent {
+  color: #b45309;
+}
+
+body.light-theme .event-deadline-notice.expired {
+  color: #dc2626;
+}
+
+.event-countdown-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
 }
 
 .event-card-action-btn {
@@ -709,6 +796,8 @@ body.light-theme .event-card-footer {
   color: #D71920;
   padding: 7px 14px;
   border-radius: 8px;
+  border: none;
+  cursor: pointer;
   transition: all 0.2s ease;
 }
 
@@ -716,6 +805,30 @@ body.light-theme .event-card-footer {
   background: #D71920;
   color: #ffffff;
   transform: translateX(2px);
+}
+
+.event-card-action-btn.waitlist {
+  background: rgba(245, 158, 11, 0.16);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.32);
+}
+
+.event-card-action-btn.waitlist:hover {
+  background: #f59e0b;
+  color: #0b1220;
+  border-color: #f59e0b;
+}
+
+body.light-theme .event-card-action-btn.waitlist {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+body.light-theme .event-card-action-btn.waitlist:hover {
+  background: #d97706;
+  color: #ffffff;
+  border-color: #d97706;
 }
 
 /* 5. Empty State */

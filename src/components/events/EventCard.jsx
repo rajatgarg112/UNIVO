@@ -9,10 +9,14 @@ import {
   Sparkles,
   AlertTriangle,
   History,
+  Timer,
+  Users,
 } from 'lucide-react';
 import Badge from '../ui/Badge/Badge';
+import useCountdown from '../../pages/events/useCountdown';
 
-const getCategoryVariant = (category) => {
+// Maps an event category name to the matching Badge color variant.
+function getCategoryVariant(category) {
   switch (category) {
     case 'Technical':
       return 'info';
@@ -27,18 +31,30 @@ const getCategoryVariant = (category) => {
     default:
       return 'default';
   }
-};
+}
+
+// Returns the seat progress bar color based on percentage filled (green < 60%, amber < 90%, red >= 90%).
+function getSeatFillColor(fillPercentage) {
+  if (fillPercentage < 60) {
+    return '#10b981';
+  }
+  if (fillPercentage < 90) {
+    return '#f59e0b';
+  }
+  return '#ef4444';
+}
+
+// Formats remaining days, hours, minutes, and seconds into a steady, readable countdown string.
+function formatCountdown(days, hours, minutes, seconds) {
+  const pad = (value) => String(value).padStart(2, '0');
+  return `${days}d ${pad(hours)}h ${pad(minutes)}m ${pad(seconds)}s`;
+}
 
 /**
  * EventCard Component
- * Displays an individual event card with date, venue, category, organiser, and registration status.
- *
- * Demonstrates:
- * - Component composition
- * - Conditional styling based on event lifecycle and registration state
- * - Clean responsive UI
+ * Displays an event summary card with seat-fill progress, live deadline countdown, and waitlist status.
  */
-function EventCard({ event, isRegistered }) {
+function EventCard({ event, isRegistered, waitlistPosition, onJoinWaitlist }) {
   const {
     id,
     title,
@@ -55,10 +71,14 @@ function EventCard({ event, isRegistered }) {
     status,
   } = event;
 
-  // Determine if event is past or registration is closed
-  const isPast = status === 'Past' || new Date(event.date + 'T23:59:59') < new Date();
-  const seatsLeft = Math.max(0, totalSeats - registeredSeats - (isRegistered ? 1 : 0));
-  const isSoldOut = seatsLeft === 0;
+  const countdown = useCountdown(registrationDeadline);
+
+  const isPast = status === 'Past' || new Date(`${event.date}T23:59:59`) < new Date();
+  const filledSeats = Math.min(totalSeats, (registeredSeats || 0) + (isRegistered ? 1 : 0));
+  const fillPercentage = totalSeats > 0 ? Math.min(100, (filledSeats / totalSeats) * 100) : 0;
+  const seatFillColor = getSeatFillColor(fillPercentage);
+  const isSoldOut = filledSeats >= totalSeats;
+  const canJoinWaitlist = !isPast && !countdown.isExpired && isSoldOut && !isRegistered && !waitlistPosition;
 
   return (
     <div className={`event-card ${isPast ? 'past-event' : ''}`}>
@@ -72,17 +92,31 @@ function EventCard({ event, isRegistered }) {
         </div>
 
         <div className="event-card-status-badges">
+          {!isPast && countdown.isClosingSoon && (
+            <span className="event-status-badge closing-soon">
+              <Timer size={12} /> Closing soon
+            </span>
+          )}
+
           {isRegistered ? (
             <span className="event-status-badge registered">
               <CheckCircle2 size={12} /> Registered
+            </span>
+          ) : waitlistPosition ? (
+            <span className="event-status-badge waitlisted">
+              <Users size={12} /> Waitlist #{waitlistPosition}
             </span>
           ) : isPast ? (
             <span className="event-status-badge past">
               <History size={12} /> Concluded
             </span>
+          ) : countdown.isExpired ? (
+            <span className="event-status-badge closed">
+              <AlertTriangle size={12} /> Registration closed
+            </span>
           ) : isSoldOut ? (
             <span className="event-status-badge full">
-              <AlertTriangle size={12} /> Sold Out
+              <AlertTriangle size={12} /> Full
             </span>
           ) : (
             <span className="event-status-badge open">
@@ -129,43 +163,82 @@ function EventCard({ event, isRegistered }) {
           </div>
         </div>
 
-        {/* Available seats progress indicator for upcoming events */}
+        {/* Seat-fill progress bar for upcoming events */}
         {!isPast && (
           <div className="event-seats-box">
             <div className="seats-text-row">
-              <span className="seats-label">Seats Capacity</span>
+              <span className="seats-label">Seats Filled</span>
               <span className="seats-count">
-                <strong>{seatsLeft}</strong> / {totalSeats} seats left
+                <strong>{filledSeats}</strong> / {totalSeats} seats filled
               </span>
             </div>
             <div className="seats-progress-bar">
               <div
                 className="seats-progress-fill"
                 style={{
-                  width: `${Math.min(100, Math.round(((totalSeats - seatsLeft) / totalSeats) * 100))}%`,
-                  background: seatsLeft < 20 ? '#ef4444' : '#10b981',
+                  width: `${Math.round(fillPercentage)}%`,
+                  background: seatFillColor,
                 }}
               />
             </div>
+
+            {waitlistPosition && (
+              <div className="event-waitlist-note">
+                <Users size={12} />
+                <span>Your waitlist position: <strong>#{waitlistPosition}</strong></span>
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      {/* Card Footer: Details Link */}
+      {/* Card Footer: Live Countdown & Action Button */}
       <div className="event-card-footer">
-        <span className="event-deadline-notice">
-          {isPast
-            ? 'Event Concluded'
-            : `Deadline: ${new Date(registrationDeadline).toLocaleDateString('default', {
-              month: 'short',
-              day: 'numeric',
-            })}`}
+        <span
+          className={`event-deadline-notice ${
+            !isPast && countdown.isExpired ? 'expired' : ''
+          } ${!isPast && countdown.isClosingSoon ? 'urgent' : ''}`}
+        >
+          {isPast ? (
+            'Event Concluded'
+          ) : countdown.isExpired ? (
+            'Registration closed'
+          ) : (
+            <span className="event-countdown-inline">
+              <Timer size={12} />
+              <span>
+                {formatCountdown(
+                  countdown.days,
+                  countdown.hours,
+                  countdown.minutes,
+                  countdown.seconds
+                )}
+              </span>
+            </span>
+          )}
         </span>
 
-        <Link to={`/events/${id}`} className="event-card-action-btn">
-          <span>{isRegistered ? 'View Pass' : 'View Details'}</span>
-          <ArrowRight size={14} />
-        </Link>
+        {canJoinWaitlist && onJoinWaitlist ? (
+          <button
+            type="button"
+            className="event-card-action-btn waitlist"
+            onClick={() => onJoinWaitlist(event)}
+          >
+            <span>Join Waitlist</span>
+            <ArrowRight size={14} />
+          </button>
+        ) : (
+          <Link to={`/events/${id}`} className="event-card-action-btn">
+            <span>
+              {isRegistered
+                ? 'View Pass'
+                : canJoinWaitlist
+                ? 'Join Waitlist'
+                : 'View Details'}
+            </span>
+            <ArrowRight size={14} />
+          </Link>
+        )}
       </div>
     </div>
   );
