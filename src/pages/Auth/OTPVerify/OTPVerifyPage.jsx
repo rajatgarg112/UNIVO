@@ -2,14 +2,17 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import OTPInput from '../../../components/forms/OTPInput/OTPInput';
 import '../Login/LoginPage.css';
+import { useAuth } from '../../../context/AuthContext';
+import { getDashboardRoute } from '../../../config/roles';
 
 export default function OTPVerifyPage() {
   const [otp, setOtp] = useState(['', '', '', '', '', '']);
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const handleVerify = (e) => {
     e.preventDefault();
-    navigate('/dashboard');
+    navigate(getDashboardRoute(user?.role));
   };
 
   return (

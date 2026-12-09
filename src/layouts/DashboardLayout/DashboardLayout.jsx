@@ -1,13 +1,16 @@
 import React, { useState, useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from '../../components/common/Sidebar/Sidebar';
 import Topbar from '../../components/common/Topbar/Topbar';
 import './DashboardLayout.css';
 
 const DashboardLayout = () => {
+  const location = useLocation();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+
+  useEffect(() => { setIsMobileSidebarOpen(false); }, [location.pathname]);
 
   useEffect(() => {
     const checkMobile = () => {
