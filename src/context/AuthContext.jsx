@@ -1,113 +1,52 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { DEMO_CREDENTIALS } from '../config/demoAccounts';
+import { isSupportedRole } from '../config/roles';
+import { authenticate, readSession, persistSession, profileChanges, STORAGE_KEY } from './authSession';
 
 const AuthContext = createContext(null);
-
-const STORAGE_KEY = 'uv_auth';
-
-const DEMO_USERS = {
-  student: {
-    id: 'STU001',
-    name: 'Aryan Sharma',
-    email: 'aryan@universityverse.edu',
-    role: 'student',
-    avatar: '',
-    department: 'Computer Science',
-    semester: '6th',
-    rollNo: 'CS2021001',
-    isLoggedIn: true,
-  },
-  faculty: {
-    id: 'FAC001',
-    name: 'Dr. Priya Nair',
-    email: 'priya@universityverse.edu',
-    role: 'faculty',
-    avatar: '',
-    department: 'Computer Science',
-    isLoggedIn: true,
-  },
-  parent: {
-    id: 'PAR001',
-    name: 'Mr. Ramesh Sharma',
-    email: 'ramesh@gmail.com',
-    role: 'parent',
-    avatar: '',
-    isLoggedIn: true,
-  },
-  admin: {
-    id: 'ADM001',
-    name: 'Admin User',
-    email: 'admin@universityverse.edu',
-    role: 'admin',
-    avatar: '',
-    isLoggedIn: true,
-  },
-};
+const getStorage = () => { try { return window.localStorage; } catch { return null; } };
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try {
-      const stored = localStorage.getItem(STORAGE_KEY);
-      return stored ? JSON.parse(stored) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [user, setUser] = useState(() => readSession(getStorage()));
 
+  useEffect(() => { persistSession(getStorage(), user); }, [user]);
   useEffect(() => {
-    if (user) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
-    } else {
-      localStorage.removeItem(STORAGE_KEY);
-    }
-  }, [user]);
+    const syncSession = (event) => {
+      if (event.storageArea === getStorage() && (event.key === STORAGE_KEY || event.key === null)) {
+        setUser(readSession(getStorage()));
+      }
+    };
+    window.addEventListener('storage', syncSession);
+    return () => window.removeEventListener('storage', syncSession);
+  }, []);
 
-  const login = (userData) => {
-    const newUser = { ...userData, isLoggedIn: true };
-    setUser(newUser);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(newUser));
+  const login = (credentials) => {
+    const authenticated = authenticate(credentials);
+    if (!authenticated) return { ok: false, error: 'Invalid credentials for the selected role.' };
+    setUser(authenticated);
+    persistSession(getStorage(), authenticated);
+    return { ok: true, user: authenticated };
   };
-
   const logout = () => {
     setUser(null);
-    localStorage.removeItem(STORAGE_KEY);
+    persistSession(getStorage(), null);
   };
-
   const updateUser = (data) => {
-    setUser((prev) => {
-      const updated = { ...prev, ...data };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
-      return updated;
-    });
+    setUser((previous) => previous ? { ...previous, ...profileChanges(data) } : null);
   };
+  // Compatibility helper for demo consumers; uses the same credential validation path.
+  const demoLogin = (role) => isSupportedRole(role)
+    ? login({ role, email: DEMO_CREDENTIALS[role].email, password: DEMO_CREDENTIALS[role].pass })
+    : { ok: false, error: 'Unsupported role.' };
 
-  const demoLogin = (role) => {
-    const demoUser = DEMO_USERS[role];
-    if (!demoUser) {
-      console.warn(`No demo user for role: ${role}`);
-      return;
-    }
-    setUser(demoUser);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(demoUser));
-  };
-
-  const value = {
-    user,
-    login,
-    logout,
-    updateUser,
-    demoLogin,
-    isLoggedIn: !!(user && user.isLoggedIn),
-  };
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ user, login, logout, updateUser, demoLogin,
+    isLoggedIn: !!user }}>{children}</AuthContext.Provider>;
 }
 
+// oxlint-disable-next-line react/only-export-components -- Existing Context API contract.
 export function useAuth() {
   const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error('useAuth must be used within an AuthProvider');
-  }
+  if (!context) throw new Error('useAuth must be used within an AuthProvider');
   return context;
 }
-
 export default AuthContext;

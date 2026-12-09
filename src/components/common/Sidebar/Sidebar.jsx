@@ -1,66 +1,14 @@
 import React from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import {
-  LayoutDashboard, User, BookOpen, Calendar, ClipboardList, FileText,
-  LogOut, ChevronLeft, ChevronRight, Briefcase, Send, Compass,
-  GraduationCap, Building2, MessageSquare, Ticket, Users, Sparkles,
-  Library,
-} from 'lucide-react';
+import { LogOut, ChevronLeft, ChevronRight } from 'lucide-react';
+import { getNavigation } from '../../../portals/registry';
 import { useAuth } from '../../../context/AuthContext';
 import './Sidebar.css';
-
-const navGroups = [
-  {
-    label: 'Main',
-    items: [
-      { label: 'Dashboard', path: '/dashboard', icon: <LayoutDashboard size={18} /> },
-      { label: 'Profile', path: '/profile', icon: <User size={18} /> },
-    ],
-  },
-  {
-    label: 'Academic',
-    items: [
-      { label: 'Attendance', path: '/attendance', icon: <BookOpen size={18} /> },
-      { label: 'Timetable', path: '/timetable', icon: <Calendar size={18} /> },
-      { label: 'Assignments', path: '/assignments', icon: <ClipboardList size={18} /> },
-      { label: 'Notes', path: '/notes', icon: <FileText size={18} /> },
-    ],
-  },
-  {
-    label: 'Campus Life',
-    items: [
-      { label: 'Clubs & Societies', path: '/clubs', icon: <Users size={18} /> },
-      { label: 'Campus Events', path: '/events', icon: <Sparkles size={18} /> },
-    ],
-  },
-  {
-    label: 'Placement',
-    items: [
-      { label: 'Placement Drives', path: '/placements', icon: <Briefcase size={18} /> },
-      { label: 'My Applications', path: '/placements/applications', icon: <Send size={18} /> },
-    ],
-  },
-  {
-    label: 'Career',
-    items: [
-      { label: 'Career Pathways', path: '/career', icon: <Compass size={18} /> },
-      { label: 'Internships', path: '/career/internships', icon: <GraduationCap size={18} /> },
-    ],
-  },
-  {
-    label: 'Campus',
-    items: [
-      { label: 'Library', path: '/library', icon: <Library size={18} /> },
-      { label: 'Hostel', path: '/hostel', icon: <Building2 size={18} /> },
-      { label: 'Hostel Requests', path: '/hostel/requests', icon: <MessageSquare size={18} /> },
-      { label: 'Gate Pass', path: '/hostel/gatepass', icon: <Ticket size={18} /> },
-    ],
-  },
-];
 
 const Sidebar = ({ isCollapsed, onToggle, isMobile, isMobileOpen }) => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const navGroups = getNavigation(user?.role);
 
   const handleLogout = () => {
     logout();
@@ -111,19 +59,13 @@ const Sidebar = ({ isCollapsed, onToggle, isMobile, isMobileOpen }) => {
               <NavLink
                 key={item.path}
                 to={item.path}
-                end={
-                  item.path === '/placements' ||
-                  item.path === '/career' ||
-                  item.path === '/clubs' ||
-                  item.path === '/events' ||
-                  item.path === '/library'
-                }
+                end={item.end ?? true}
                 className={({ isActive }) =>
                   ['sidebar-nav-item', isActive ? 'active' : ''].filter(Boolean).join(' ')
                 }
                 title={isCollapsed ? item.label : undefined}
               >
-                <span className="sidebar-nav-icon">{item.icon}</span>
+                <span className="sidebar-nav-icon"><item.icon size={18} /></span>
                 <span className="sidebar-nav-text">{item.label}</span>
               </NavLink>
             ))}
@@ -134,8 +76,8 @@ const Sidebar = ({ isCollapsed, onToggle, isMobile, isMobileOpen }) => {
       {/* ── User Profile Card ── */}
       <div className="sidebar-user">
         <div className="sidebar-user-avatar">
-          {user?.avatarUrl ? (
-            <img src={user.avatarUrl} alt={user.name} className="sidebar-user-avatar-img" />
+          {user?.avatar ? (
+            <img src={user.avatar} alt={user.name} className="sidebar-user-avatar-img" />
           ) : (
             getInitials(user?.name || 'Student User')
           )}

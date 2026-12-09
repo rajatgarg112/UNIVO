@@ -255,7 +255,7 @@ export default function Landing() {
       </section>
 
       {/* ── Features Section ── */}
-      <section className="features-section">
+      <section id="features" className="features-section">
         <div className="section-container">
           <div className="section-header">
             <div className="section-tag">
@@ -326,7 +326,7 @@ export default function Landing() {
       </section>
 
       {/* ── Modules Showcase ── */}
-      <section className="modules-section">
+      <section id="modules" className="modules-section">
         <div className="section-container">
           <div className="section-header">
             <div className="section-tag">
