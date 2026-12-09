@@ -4,23 +4,15 @@ import { Eye, EyeOff, Lock, Mail, AlertCircle, CheckCircle } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext';
 import './LoginPage.css';
 
-const DEMO_CREDENTIALS = {
-  student: { email: 'aryan@universityverse.edu', pass: 'student123' },
-  faculty: { email: 'priya@universityverse.edu', pass: 'faculty123' },
-  parent: { email: 'ramesh@gmail.com', pass: 'parent123' },
-  admin: { email: 'admin@universityverse.edu', pass: 'admin123' }
-};
-
-const ROLE_ROUTES = {
-  student: '/dashboard',
-  faculty: '/faculty',
-  parent: '/parent',
-  admin: '/dashboard'
-};
+import { DEMO_CREDENTIALS } from '../../../config/demoAccounts';
+import { SUPPORTED_ROLES, isSupportedRole, getDashboardRoute } from '../../../config/roles';
 
 export default function LoginPage() {
   const [role, setRole] = useState(() => {
-    return localStorage.getItem('uv_selected_role') || 'student';
+    try {
+      const stored = localStorage.getItem('uv_selected_role');
+      return isSupportedRole(stored) ? stored : 'student';
+    } catch { return 'student'; }
   });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -33,7 +25,7 @@ export default function LoginPage() {
 
   const handleRoleSelect = (selectedRole) => {
     setRole(selectedRole);
-    localStorage.setItem('uv_selected_role', selectedRole);
+    try { localStorage.setItem('uv_selected_role', selectedRole); } catch { /* Keep this selection in memory. */ }
     setErrorMsg('');
     setSuccessMsg('');
   };
@@ -64,27 +56,12 @@ export default function LoginPage() {
       return;
     }
 
-    // Demo Credential Verification Warning or Accept
-    const expected = DEMO_CREDENTIALS[role];
-    if (expected && (email.trim() !== expected.email || password !== expected.pass)) {
-      setErrorMsg(`Invalid credentials for ${role}. Click a "Demo ${role.charAt(0).toUpperCase() + role.slice(1)}" button below to auto-fill valid credentials.`);
+    const result = login({ role, email, password });
+    if (!result.ok) {
+      setErrorMsg(result.error + ' Use a Demo button below to auto-fill valid credentials.');
       return;
     }
-
-    const userData = {
-      id: role.toUpperCase() + '001',
-      name: email.split('@')[0].replace('.', ' '),
-      email: email.trim(),
-      role: role,
-      isLoggedIn: true
-    };
-
-    login(userData);
-    setSuccessMsg(`Login successful! Redirecting to ${role} portal...`);
-
-    setTimeout(() => {
-      navigate(ROLE_ROUTES[role] || '/dashboard');
-    }, 600);
+    navigate(getDashboardRoute(result.user.role), { replace: true });
   };
 
   const handleDemoAutoFill = (demoRole) => {
@@ -108,7 +85,7 @@ export default function LoginPage() {
 
       {/* Role Selection Tabs */}
       <div className="login-role-tabs">
-        {['student', 'faculty', 'parent', 'admin'].map((r) => (
+        {SUPPORTED_ROLES.map((r) => (
           <button
             key={r}
             type="button"
@@ -174,7 +151,7 @@ export default function LoginPage() {
         </button>
       </form>
 
-      {/* Quick Demo One-Click Access */}
+      {/* Frontend demonstration only; credentials are intentionally public. */}
       <div className="demo-section-wrap">
         <p className="demo-section-label">Quick Demo Auto-Fill Access:</p>
         <div className="demo-grid">
@@ -184,11 +161,8 @@ export default function LoginPage() {
           <button type="button" className={`demo-btn ${role === 'faculty' ? 'active' : ''}`} onClick={() => handleDemoAutoFill('faculty')}>
             Demo Faculty
           </button>
-          <button type="button" className={`demo-btn ${role === 'parent' ? 'active' : ''}`} onClick={() => handleDemoAutoFill('parent')}>
-            Demo Parent
-          </button>
-          <button type="button" className={`demo-btn ${role === 'admin' ? 'active' : ''}`} onClick={() => handleDemoAutoFill('admin')}>
-            Demo Admin
+          <button type="button" className={`demo-btn ${role === 'warden' ? 'active' : ''}`} onClick={() => handleDemoAutoFill('warden')}>
+            Demo Warden
           </button>
         </div>
       </div>
