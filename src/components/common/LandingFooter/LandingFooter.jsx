@@ -68,7 +68,7 @@ const LandingFooter = () => {
   };
 
   return (
-    <footer className="landing-footer">
+    <footer id="contact" className="landing-footer">
       {/* Top gradient accent */}
       <div className="footer-accent-bar" />
 
@@ -122,7 +122,10 @@ const LandingFooter = () => {
                 <ul className="footer-link-list">
                   {col.links.map((link) => (
                     <li key={link.label}>
-                      <a href={link.href} className="footer-link">
+                      <a href={['/#features', '/#modules'].includes(link.href) || link.href === '/about' ? link.href : undefined}
+                        aria-disabled={!['/#features', '/#modules'].includes(link.href) && link.href !== '/about'}
+                        title={!['/#features', '/#modules'].includes(link.href) && link.href !== '/about' ? 'Coming soon' : undefined}
+                        className="footer-link">
                         {link.label}
                       </a>
                     </li>

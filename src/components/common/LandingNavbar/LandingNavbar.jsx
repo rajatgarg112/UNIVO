@@ -8,7 +8,7 @@ const navLinks = [
   { label: 'Features', href: '/#features' },
   { label: 'About', href: '/about' },
   { label: 'Modules', href: '/#modules' },
-  { label: 'Pricing', href: '/#pricing' },
+  { label: 'Pricing', unavailable: true },
   { label: 'Contact', href: '/#contact' },
 ];
 
@@ -50,7 +50,7 @@ const LandingNavbar = () => {
         {/* ── Desktop nav links ── */}
         <nav className="landing-navbar-links">
           {navLinks.map((link) => (
-            <a key={link.label} href={link.href} className="landing-navbar-link">
+            <a key={link.label} href={link.href} aria-disabled={link.unavailable || undefined} title={link.unavailable ? 'Coming soon' : undefined} className="landing-navbar-link">
               {link.label}
             </a>
           ))}
@@ -70,7 +70,7 @@ const LandingNavbar = () => {
           <Link to="/login" className="landing-navbar-btn-ghost">
             Login
           </Link>
-          <Link to="/register" className="landing-navbar-btn-primary">
+          <Link to="/signup" className="landing-navbar-btn-primary">
             Get Started
           </Link>
         </div>
@@ -92,7 +92,7 @@ const LandingNavbar = () => {
             {navLinks.map((link) => (
               <a
                 key={link.label}
-                href={link.href}
+                href={link.href} aria-disabled={link.unavailable || undefined} title={link.unavailable ? 'Coming soon' : undefined}
                 className="landing-navbar-mobile-link"
                 onClick={() => setIsMobileMenuOpen(false)}
               >
@@ -104,7 +104,7 @@ const LandingNavbar = () => {
             <Link to="/login" className="landing-navbar-btn-ghost full-width">
               Login
             </Link>
-            <Link to="/register" className="landing-navbar-btn-primary full-width">
+            <Link to="/signup" className="landing-navbar-btn-primary full-width">
               Get Started
             </Link>
           </div>
