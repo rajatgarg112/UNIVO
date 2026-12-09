@@ -4,7 +4,7 @@
 
 .sidebar {
   width: 260px;
-  min-height: 100vh;
+  height: 100vh;
   background: #0B1220;
   border-right: 1px solid rgba(255, 255, 255, 0.05);
   display: flex;
@@ -14,28 +14,12 @@
   left: 0;
   top: 0;
   z-index: 100;
-  overflow-y: auto;
-  overflow-x: hidden;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.08) transparent;
+  overflow: hidden;
 }
 
 body.light-theme .sidebar {
   background: #ffffff;
   border-right-color: #e2e8f0;
-}
-
-.sidebar::-webkit-scrollbar {
-  width: 4px;
-}
-
-.sidebar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.sidebar::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.08);
-  border-radius: 2px;
 }
 
 .sidebar.collapsed {
@@ -161,14 +145,41 @@ body.light-theme .sidebar-user-name {
 
 .sidebar-nav {
   flex: 1;
+  min-height: 0;
   padding: 16px 8px;
   overflow-y: auto;
   overflow-x: hidden;
-  scrollbar-width: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
 }
 
 .sidebar-nav::-webkit-scrollbar {
-  display: none;
+  width: 4px;
+}
+
+.sidebar-nav::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 2px;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb:hover {
+  background: rgba(215, 25, 32, 0.65);
+}
+
+body.light-theme .sidebar-nav {
+  scrollbar-color: rgba(15, 23, 42, 0.18) transparent;
+}
+
+body.light-theme .sidebar-nav::-webkit-scrollbar-thumb {
+  background: rgba(15, 23, 42, 0.18);
+}
+
+body.light-theme .sidebar-nav::-webkit-scrollbar-thumb:hover {
+  background: rgba(215, 25, 32, 0.65);
 }
 
 .sidebar-group {
