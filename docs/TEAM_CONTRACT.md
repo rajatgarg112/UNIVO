@@ -114,3 +114,6 @@ npm run test:foundation
 ```
 
 Browser checklist: each demo auto-fill/login and canonical profile; invalid password; wrong-role URL; unauthenticated deep link; reload; logout; legacy dynamic/nested links with query/fragment; role-specific Sidebar/Topbar; light/dark/system; desktop collapse and mobile drawer. Tests validate credential/session behavior, password exclusion, malformed storage and attempted profile privilege escalation. See `docs/PHASE_1_VERIFICATION.md` for actual results and remaining limitations.
+
+## Phase 2 supersedes proposed shared interfaces
+UniversityDataProvider and useUniversityData are implemented. See SHARED_DATA_API.md for exact implemented signatures and STUDENT_DATA_MIGRATION.md for mandatory cutover gates. Existing Phase 1 proposed names are historical proposals, not exports. Arnav owns service/migration integration; Tanvi replaces legacy readers/writers; Rajat and Pranav use role-scoped shared APIs. No business UI is added.
