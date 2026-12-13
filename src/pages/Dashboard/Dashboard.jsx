@@ -1,13 +1,21 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { useUniversityData } from '../../context/UniversityDataContext';
+import {
+  getSafeStudentAttendance,
+  getSubjectAttendanceStats,
+  getOverallAttendanceStats
+} from '../Attendance/attendanceStats';
 import {
   CheckSquare, Calendar, Clock, BookOpen, FileText, ArrowRight, Home
 } from 'lucide-react';
 import './Dashboard.css';
 
+// Renders the Student Dashboard overview with live Semester 6 attendance from shared storage.
 export default function Dashboard() {
   const { user } = useAuth();
+  const api = useUniversityData();
   const navigate = useNavigate();
 
   // Load students data from localStorage or fallback
@@ -21,46 +29,22 @@ export default function Dashboard() {
 
   const currentStudent = studentsList.find(s => s.id === (user?.id || 'STU001')) || { cgpa: 9.2 };
 
-  // Dynamic attendance and breakdown calculation
-  const [attendancePercentage, setAttendancePercentage] = React.useState(85.3);
-  const [attendanceBreakdown, setAttendanceBreakdown] = React.useState([
-    { subject: 'Data Structures & Algorithms', percentage: 86, isSafe: true },
-    { subject: 'Database Management Systems', percentage: 84, isSafe: true },
-    { subject: 'Computer Networks', percentage: 74, isSafe: false },
-    { subject: 'Software Engineering', percentage: 93, isSafe: true }
-  ]);
+  // Only Semester 6 merges live daily attendance; other semesters use baseline data only.
+  const isSemester6 = currentStudent?.semester === undefined || Number(currentStudent.semester) === 6;
 
-  React.useEffect(() => {
-    const savedAtt = localStorage.getItem('uv_attendance_data_v2');
-    if (savedAtt) {
-      try {
-        const attMap = JSON.parse(savedAtt);
-        const subjects = attMap['Semester 6'] || [];
-        if (subjects.length > 0) {
-          let totalClasses = 0;
-          let attendedClasses = 0;
-          const breakdown = subjects.map(subj => {
-            const att = subj.attendedClasses !== undefined ? subj.attendedClasses : (subj.attended || 0);
-            const tot = subj.totalClasses !== undefined ? subj.totalClasses : (subj.total || 0);
-            totalClasses += tot;
-            attendedClasses += att;
-            const percentage = tot > 0 ? parseFloat(((att / tot) * 100).toFixed(1)) : 0;
-            return {
-              subject: subj.name,
-              percentage: percentage,
-              isSafe: percentage >= 75
-            };
-          });
-          setAttendanceBreakdown(breakdown);
-          if (totalClasses > 0) {
-            setAttendancePercentage(parseFloat(((attendedClasses / totalClasses) * 100).toFixed(1)));
-          }
-        }
-      } catch (e) {}
+  const dailyRecords = useMemo(() => {
+    if (!isSemester6) {
+      return [];
     }
-  }, []);
+    return getSafeStudentAttendance(api, user?.id);
+  }, [api, user?.id, isSemester6]);
 
-  const warningCount = attendanceBreakdown.filter(item => !item.isSafe).length;
+  const subjectStats = useMemo(() => getSubjectAttendanceStats(dailyRecords), [dailyRecords]);
+  const overallStats = useMemo(() => getOverallAttendanceStats(subjectStats), [subjectStats]);
+
+  const hasAttendanceRecords = overallStats.exactPercentage !== null;
+  const attendancePercentage = overallStats.exactPercentage;
+  const warningCount = overallStats.warningCount;
 
   // Demo today's schedule
   const todaySchedule = [
@@ -110,8 +94,27 @@ export default function Dashboard() {
         <div className="dash-summary-card">
           <div>
             <span className="dash-summary-lbl">Attendance</span>
-            <div className="dash-summary-val" style={{ color: '#10b981' }}>{attendancePercentage}%</div>
-            <div className="dash-summary-sub" style={{ color: '#10b981' }}>{attendancePercentage >= 75 ? 'Safe Standing' : 'Below 75%'}</div>
+            <div
+              className="dash-summary-val"
+              style={{
+                color: !hasAttendanceRecords ? '#94a3b8' : attendancePercentage >= 75 ? '#10b981' : '#f59e0b',
+                fontSize: !hasAttendanceRecords ? '20px' : undefined
+              }}
+            >
+              {hasAttendanceRecords ? `${attendancePercentage}%` : 'No records yet'}
+            </div>
+            <div
+              className="dash-summary-sub"
+              style={{
+                color: !hasAttendanceRecords ? '#94a3b8' : attendancePercentage >= 75 ? '#10b981' : '#f59e0b'
+              }}
+            >
+              {!hasAttendanceRecords
+                ? 'No classes conducted yet'
+                : attendancePercentage >= 75
+                  ? 'Safe Standing'
+                  : 'Below 75%'}
+            </div>
           </div>
           <button onClick={() => navigate('/attendance')} className="dash-summary-btn">
             View Attendance <ArrowRight size={12} />
@@ -192,17 +195,29 @@ export default function Dashboard() {
               <button onClick={() => navigate('/attendance')} className="btn-link">View Attendance <ArrowRight size={14} /></button>
             </div>
             <div className="dash-attendance-breakdown">
-              {attendanceBreakdown.map((item, idx) => (
-                <div key={idx} className="attendance-prog-item">
-                  <div className="attendance-lbl-row">
-                    <span className="attendance-subj-name">{item.subject}</span>
-                    <span className={`attendance-subj-pct ${item.isSafe ? 'safe' : 'warning'}`}>{item.percentage}%</span>
+              {subjectStats.map((item) => {
+                const hasSubjectRecords = item.exactPercentage !== null;
+                const isSafe = hasSubjectRecords && item.exactPercentage >= 75;
+                const statusClass = !hasSubjectRecords ? '' : isSafe ? 'safe' : 'warning';
+                const fillClass = !hasSubjectRecords ? '' : isSafe ? 'fill-safe' : 'fill-warning';
+
+                return (
+                  <div key={item.id || item.code} className="attendance-prog-item">
+                    <div className="attendance-lbl-row">
+                      <span className="attendance-subj-name">{item.name}</span>
+                      <span className={`attendance-subj-pct ${statusClass}`}>
+                        {hasSubjectRecords ? `${item.exactPercentage}%` : 'No records yet'}
+                      </span>
+                    </div>
+                    <div className="attendance-prog-bg">
+                      <div
+                        className={`attendance-prog-fill ${fillClass}`}
+                        style={{ width: `${item.exactPercentage ?? 0}%` }}
+                      />
+                    </div>
                   </div>
-                  <div className="attendance-prog-bg">
-                    <div className={`attendance-prog-fill ${item.isSafe ? 'fill-safe' : 'fill-warning'}`} style={{ width: `${item.percentage}%` }} />
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
 
             {warningCount > 0 && (

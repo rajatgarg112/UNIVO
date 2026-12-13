@@ -132,6 +132,10 @@ body.light-theme .sac-stat-val {
   background: #0B1220;
 }
 
+.subject-attendance-card.empty-card {
+  border-left-color: #64748b;
+}
+
 /* Card Header Block */
 .sac-header {
   display: flex;
@@ -392,6 +396,10 @@ body.light-theme .attendance-chart-area {
   color: #10b981;
 }
 
+.chart-bar-val.empty-val {
+  color: #94a3b8;
+}
+
 .chart-bar-fill {
   width: 96px;
   border-radius: 6px 6px 0 0;
@@ -478,6 +486,23 @@ body.light-theme .attendance-chart-area {
   margin: 0;
 }
 
+.attendance-baseline-note {
+  margin: 0 0 16px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.1);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  color: #94a3b8;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+body.light-theme .attendance-baseline-note {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #475569;
+}
+
 .attendance-header-controls {
   display: flex;
   gap: 12px;
@@ -561,6 +586,7 @@ body.light-theme .attendance-chart-area {
 .summary-card-val.overall-safe { color: #10b981; }
 .summary-card-val.overall-warning { color: #f59e0b; }
 .summary-card-val.overall-danger { color: #ef4444; }
+.summary-card-val.overall-empty { color: #94a3b8; font-size: 20px; }
 .summary-card-val.attended-color { color: #D71920; }
 .summary-card-val.missed-color { color: #ef4444; }
 .summary-card-val.tracked-color { color: #06b6d4; }
@@ -665,6 +691,7 @@ body.light-theme .attendance-chart-area {
 .attendance-td-percent.pct-safe { color: #10b981; }
 .attendance-td-percent.pct-warning { color: #f59e0b; }
 .attendance-td-percent.pct-danger { color: #ef4444; }
+.attendance-td-percent.pct-empty { color: #94a3b8; font-size: 13px; font-weight: 600; }
 
 .attendance-status-badge {
   padding: 3px 10px;
@@ -688,6 +715,11 @@ body.light-theme .attendance-chart-area {
 .attendance-status-badge.status-badge-danger {
   background: rgba(239, 68, 68, 0.15);
   color: #ef4444;
+}
+
+.attendance-status-badge.status-badge-empty {
+  background: rgba(148, 163, 184, 0.15);
+  color: #94a3b8;
 }
 
 .attendance-chart-wrapper {
