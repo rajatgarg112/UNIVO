@@ -12,32 +12,22 @@ const CATEGORIES = [
   'Cleanliness',
 ];
 
-const PRIORITIES = ['Low', 'Medium', 'High'];
-
 const INITIAL_FORM_STATE = {
   title: '',
   category: 'Electrical',
-  roomNumber: '',
-  priority: 'Medium',
   description: '',
 };
 
-/**
- * ComplaintModal
- * Controlled form modal for creating or editing hostel complaints.
- *
- * Props:
- * - isOpen: boolean (controls visibility)
- * - onClose: function (invoked to close modal)
- * - onSubmit: function (receives form data upon valid submission)
- * - complaintToEdit: object | null (pre-fills form if editing existing item)
- */
+// Controlled form modal for creating a new complaint or editing an open complaint's description
 function ComplaintModal({ isOpen, onClose, onSubmit, complaintToEdit }) {
   const [formData, setFormData] = useState(INITIAL_FORM_STATE);
   const [errors, setErrors] = useState({});
 
-  // Ref to directly access and focus the Complaint Title input DOM element
+  const isEditMode = Boolean(complaintToEdit);
+
+  // Refs to focus the relevant input when the modal opens
   const titleInputRef = useRef(null);
+  const descriptionInputRef = useRef(null);
 
   // Reset form or populate with complaintToEdit when modal opens or complaintToEdit changes
   useEffect(() => {
@@ -46,8 +36,6 @@ function ComplaintModal({ isOpen, onClose, onSubmit, complaintToEdit }) {
         setFormData({
           title: complaintToEdit.title || '',
           category: complaintToEdit.category || 'Electrical',
-          roomNumber: complaintToEdit.roomNumber || '',
-          priority: complaintToEdit.priority || 'Medium',
           description: complaintToEdit.description || '',
         });
       } else {
@@ -55,9 +43,11 @@ function ComplaintModal({ isOpen, onClose, onSubmit, complaintToEdit }) {
       }
       setErrors({});
 
-      // Auto-focus the Complaint Title input when modal opens
+      // Auto-focus description in edit mode, or title when creating a new complaint
       const timer = setTimeout(() => {
-        if (titleInputRef.current) {
+        if (complaintToEdit && descriptionInputRef.current) {
+          descriptionInputRef.current.focus();
+        } else if (!complaintToEdit && titleInputRef.current) {
           titleInputRef.current.focus();
         }
       }, 50);
@@ -66,41 +56,36 @@ function ComplaintModal({ isOpen, onClose, onSubmit, complaintToEdit }) {
     }
   }, [isOpen, complaintToEdit]);
 
-  const handleChange = (e) => {
+  // Updates a controlled form field and clears its inline validation error
+  function handleChange(e) {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
       [name]: value,
     }));
 
-    // Clear inline error when user types
     if (errors[name]) {
       setErrors((prev) => ({
         ...prev,
         [name]: '',
       }));
     }
-  };
+  }
 
-  const validate = () => {
+  // Validates form fields before submission and records any field errors
+  function validate() {
     const newErrors = {};
 
-    if (!formData.title.trim()) {
-      newErrors.title = 'Complaint title is required.';
-    } else if (formData.title.trim().length < 4) {
-      newErrors.title = 'Title must be at least 4 characters long.';
-    }
+    if (!isEditMode) {
+      if (!formData.title.trim()) {
+        newErrors.title = 'Complaint title is required.';
+      } else if (formData.title.trim().length < 4) {
+        newErrors.title = 'Title must be at least 4 characters long.';
+      }
 
-    if (!formData.category) {
-      newErrors.category = 'Please select a category.';
-    }
-
-    if (!formData.roomNumber.trim()) {
-      newErrors.roomNumber = 'Room number is required (e.g. A-204).';
-    }
-
-    if (!formData.priority) {
-      newErrors.priority = 'Please select a priority level.';
+      if (!formData.category) {
+        newErrors.category = 'Please select a category.';
+      }
     }
 
     if (!formData.description.trim()) {
@@ -111,31 +96,26 @@ function ComplaintModal({ isOpen, onClose, onSubmit, complaintToEdit }) {
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  };
+  }
 
-  const handleSubmit = (e) => {
+  // Validates inputs and passes { title, category, description } to the parent submit handler
+  function handleSubmit(e) {
     e.preventDefault();
 
     if (!validate()) {
       return;
     }
 
-    // Call onSubmit passing updated or new complaint fields
     if (typeof onSubmit === 'function') {
       onSubmit({
-        ...formData,
-        id: complaintToEdit ? complaintToEdit.id : undefined,
-        status: complaintToEdit ? complaintToEdit.status : 'Pending',
-        date: complaintToEdit ? complaintToEdit.date : new Date().toISOString().split('T')[0],
+        title: formData.title.trim(),
+        category: formData.category,
+        description: formData.description.trim(),
       });
     }
+  }
 
-    if (typeof onClose === 'function') {
-      onClose();
-    }
-  };
-
-  const modalTitle = complaintToEdit
+  const modalTitle = isEditMode
     ? 'Edit Hostel Complaint'
     : 'Submit Hostel Complaint';
 
@@ -158,70 +138,33 @@ function ComplaintModal({ isOpen, onClose, onSubmit, complaintToEdit }) {
           placeholder="e.g. Ceiling Fan Regulator Malfunctioning"
           error={errors.title}
           required
+          disabled={isEditMode}
           inputRef={titleInputRef}
         />
 
-        {/* Category & Room Number in 2 columns */}
-        <div className="hostel-form-row">
-          <div className="form-group hostel-form-group">
-            <label htmlFor="hostel-category-select" className="form-label">
-              Category <span className="form-required">*</span>
-            </label>
-            <select
-              id="hostel-category-select"
-              name="category"
-              value={formData.category}
-              onChange={handleChange}
-              className={`hostel-form-select ${errors.category ? 'error' : ''}`}
-            >
-              {CATEGORIES.map((cat) => (
-                <option key={cat} value={cat}>
-                  {cat}
-                </option>
-              ))}
-            </select>
-            {errors.category && (
-              <div className="form-error" role="alert">
-                <AlertCircle size={12} />
-                <span>{errors.category}</span>
-              </div>
-            )}
-          </div>
-
-          <FormInput
-            id="hostel-room-number"
-            name="roomNumber"
-            label="Room Number"
-            value={formData.roomNumber}
-            onChange={handleChange}
-            placeholder="e.g. A-204"
-            error={errors.roomNumber}
-            required
-          />
-        </div>
-
-        {/* Priority */}
+        {/* Category */}
         <div className="form-group hostel-form-group">
-          <label htmlFor="hostel-priority-select" className="form-label">
-            Priority Level <span className="form-required">*</span>
+          <label htmlFor="hostel-category-select" className="form-label">
+            Category <span className="form-required">*</span>
           </label>
           <select
-            id="hostel-priority-select"
-            name="priority"
-            value={formData.priority}
+            id="hostel-category-select"
+            name="category"
+            value={formData.category}
             onChange={handleChange}
-            className={`hostel-form-select ${errors.priority ? 'error' : ''}`}
+            disabled={isEditMode}
+            className={`hostel-form-select ${errors.category ? 'error' : ''}`}
           >
-            {PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {p} Priority
+            {CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
               </option>
             ))}
           </select>
-          {errors.priority && (
+          {errors.category && (
             <div className="form-error" role="alert">
               <AlertCircle size={12} />
-              <span>{errors.priority}</span>
+              <span>{errors.category}</span>
             </div>
           )}
         </div>
@@ -232,6 +175,7 @@ function ComplaintModal({ isOpen, onClose, onSubmit, complaintToEdit }) {
             Issue Description <span className="form-required">*</span>
           </label>
           <textarea
+            ref={descriptionInputRef}
             id="hostel-description-textarea"
             name="description"
             rows={4}
@@ -258,7 +202,7 @@ function ComplaintModal({ isOpen, onClose, onSubmit, complaintToEdit }) {
             Cancel
           </button>
           <button type="submit" className="hostel-btn-submit">
-            {complaintToEdit ? 'Save Changes' : 'Submit Complaint'}
+            {isEditMode ? 'Save Changes' : 'Submit Complaint'}
           </button>
         </div>
       </form>
