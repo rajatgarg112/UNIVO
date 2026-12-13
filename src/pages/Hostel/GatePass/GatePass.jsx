@@ -13,63 +13,68 @@ import Modal from '../../../components/ui/Modal/Modal';
 import FormInput from '../../../components/forms/FormInput/FormInput';
 import Toast from '../components/Toast';
 import HostelStatCard from '../components/HostelStatCard';
-import useLocalStorage from '../../../hooks/useLocalStorage';
+import { useAuth } from '../../../context/AuthContext';
+import { useUniversityData } from '../../../context/UniversityDataContext';
 import './GatePass.css';
 
-const STORAGE_KEY = 'univo_hostel_gate_passes';
-
-/**
- * Initial empty state for the gate pass application form (Destination removed)
- */
+// Initial empty state for the gate pass application form
 const INITIAL_FORM_STATE = {
   passType: 'Day Out',
+  dayOutDate: '',
+  dayOutLeavingTime: '',
+  dayOutReturnTime: '19:00',
   leavingTime: '',
   returnTime: '',
   reason: '',
 };
 
-/**
- * Sample gate pass records without destination field (for initial display and fallback)
- */
-const INITIAL_GATE_PASSES = [
-  {
-    id: 'gp-001',
-    passType: 'Day Out',
-    leavingTime: '2026-10-17T10:00',
-    returnTime: '2026-10-17T19:00',
-    reason: 'Purchase reference books and project stationery',
-    status: 'Approved',
-  },
-  {
-    id: 'gp-002',
-    passType: 'Night Out',
-    leavingTime: '2026-10-24T17:00',
-    returnTime: '2026-10-27T08:00',
-    reason: 'Attending family wedding with parental permission',
-    status: 'Pending',
-  },
-  {
-    id: 'gp-003',
-    passType: 'Day Out',
-    leavingTime: '2026-10-15T14:00',
-    returnTime: '2026-10-15T19:00',
-    reason: 'Routine health checkup and medicine refill',
-    status: 'Approved',
-  },
-  {
-    id: 'gp-004',
-    passType: 'Night Out',
-    leavingTime: '2026-10-10T20:00',
-    returnTime: '2026-10-11T09:00',
-    reason: 'Late evening peer study session at university center',
-    status: 'Rejected',
-  },
-];
+// Shared lowercase statuses supported by UniversityDataContext
+const VALID_STATUSES = ['pending', 'approved', 'rejected', 'returned', 'cancelled'];
 
-/**
- * Helper to format date-time strings into a clean readable format (e.g. 17 Oct 2026, 07:00 PM)
- */
-const formatDateTime = (dateTimeStr) => {
+// Converts any gate pass status string into one of the shared lowercase statuses
+function normalizeStatus(status) {
+  const lower = String(status || 'pending').trim().toLowerCase();
+  return VALID_STATUSES.includes(lower) ? lower : 'pending';
+}
+
+// Determines whether a gate pass is Day Out or Night Out for badge display
+function getPassTypeLabel(pass) {
+  if (pass.passType) return pass.passType;
+  if (pass.category === 'Day Out' || pass.category === 'Night Out') {
+    return pass.category;
+  }
+
+  const departure = pass.departureAt || pass.leavingTime || '';
+  const returnTime = pass.returnAt || pass.returnTime || '';
+  if (departure && returnTime) {
+    const depDate = String(departure).slice(0, 10);
+    const retDate = String(returnTime).slice(0, 10);
+    if (depDate && retDate && depDate !== retDate) {
+      return 'Night Out';
+    }
+  }
+  return 'Day Out';
+}
+
+// Maps a gate pass record from shared storage into the fields used by the page
+function mapGatePassRecord(pass) {
+  const departureAt = pass.departureAt || pass.leavingTime || '';
+  const returnAt = pass.returnAt || pass.returnTime || '';
+
+  return {
+    id: pass.id,
+    reason: pass.reason || pass.description || '',
+    destination: pass.destination || '',
+    departureAt,
+    returnAt,
+    status: normalizeStatus(pass.status),
+    passType: getPassTypeLabel(pass),
+    createdAt: pass.createdAt || '',
+  };
+}
+
+// Formats a date-time string into a clean readable format (e.g. 17 Oct 2026, 07:00 PM)
+function formatDateTime(dateTimeStr) {
   if (!dateTimeStr) return 'N/A';
   try {
     const date = new Date(dateTimeStr);
@@ -85,18 +90,14 @@ const formatDateTime = (dateTimeStr) => {
   } catch {
     return dateTimeStr;
   }
-};
+}
 
-/**
- * ApplyGatePassModal Component
- * Controlled form modal for creating student gate pass requests with conditional
- * Day Out and Night Out fields and validation.
- */
+// Controlled modal form for creating student gate pass requests
 function ApplyGatePassModal({ isOpen, onClose, onSubmit }) {
   const [formData, setFormData] = useState(INITIAL_FORM_STATE);
   const [errors, setErrors] = useState({});
 
-  // Reset form fields and clear errors whenever modal opens
+  // Reset form fields and clear validation errors whenever the modal opens
   useEffect(() => {
     if (isOpen) {
       setFormData(INITIAL_FORM_STATE);
@@ -104,78 +105,50 @@ function ApplyGatePassModal({ isOpen, onClose, onSubmit }) {
     }
   }, [isOpen]);
 
-  // Handle pass type switching and auto-calculate return time or clear errors
-  const handlePassTypeChange = (e) => {
+  // Updates pass type and resets timing errors without losing compatible date/time values
+  function handlePassTypeChange(e) {
     const newPassType = e.target.value;
 
     setFormData((prev) => {
-      let updatedReturnTime = prev.returnTime;
-
       if (newPassType === 'Day Out') {
-        // Automatically set return time to 7:00 PM on the leaving date if leaving date is set
-        if (prev.leavingTime && prev.leavingTime.includes('T')) {
-          const datePart = prev.leavingTime.split('T')[0];
-          updatedReturnTime = `${datePart}T19:00`;
-        } else {
-          updatedReturnTime = '';
-        }
-      } else {
-        // Switching to Night Out: clear auto-assigned return time so student enters exact return date & time
-        updatedReturnTime = '';
+        const hasLeaving = prev.leavingTime && prev.leavingTime.includes('T');
+        const [datePart, timePart] = hasLeaving ? prev.leavingTime.split('T') : ['', ''];
+        return {
+          ...prev,
+          passType: newPassType,
+          dayOutDate: prev.dayOutDate || datePart,
+          dayOutLeavingTime: prev.dayOutLeavingTime || (timePart ? timePart.slice(0, 5) : ''),
+          dayOutReturnTime: prev.dayOutReturnTime || '19:00',
+        };
       }
+
+      const combinedLeaving =
+        prev.dayOutDate && prev.dayOutLeavingTime
+          ? `${prev.dayOutDate}T${prev.dayOutLeavingTime}`
+          : prev.leavingTime;
 
       return {
         ...prev,
         passType: newPassType,
-        returnTime: updatedReturnTime,
+        leavingTime: combinedLeaving,
+        returnTime: '',
       };
     });
 
-    // Clear obsolete validation errors when switching pass types
     setErrors((prev) => {
       const nextErrors = { ...prev };
       delete nextErrors.passType;
+      delete nextErrors.dayOutDate;
+      delete nextErrors.dayOutLeavingTime;
+      delete nextErrors.dayOutReturnTime;
       delete nextErrors.leavingTime;
       delete nextErrors.returnTime;
       return nextErrors;
     });
-  };
+  }
 
-  // Handle leaving date/time changes with Day Out automatic 7:00 PM return calculation
-  const handleLeavingTimeChange = (e) => {
-    const value = e.target.value;
-
-    setFormData((prev) => {
-      let updatedReturnTime = prev.returnTime;
-
-      if (prev.passType === 'Day Out') {
-        if (value && value.includes('T')) {
-          const datePart = value.split('T')[0];
-          updatedReturnTime = `${datePart}T19:00`;
-        } else {
-          updatedReturnTime = '';
-        }
-      }
-
-      return {
-        ...prev,
-        leavingTime: value,
-        returnTime: updatedReturnTime,
-      };
-    });
-
-    // Clear timing-related errors on change
-    if (errors.leavingTime || errors.returnTime) {
-      setErrors((prev) => ({
-        ...prev,
-        leavingTime: '',
-        returnTime: '',
-      }));
-    }
-  };
-
-  // Generic controlled input change handler
-  const handleChange = (e) => {
+  // Updates a controlled form field and clears its validation error
+  function handleChange(e) {
     const { name, value } = e.target;
     setFormData((prev) => ({
       ...prev,
@@ -188,48 +161,69 @@ function ApplyGatePassModal({ isOpen, onClose, onSubmit }) {
         [name]: '',
       }));
     }
-  };
+  }
 
-  // Validate form fields based on Pass Type rules
-  const validate = () => {
+  // Validates form fields based on the selected Pass Type rules and shared schema constraints
+  function validate() {
     const newErrors = {};
 
-    // 1. Pass Type is required
     if (!formData.passType) {
       newErrors.passType = 'Please select a pass type.';
     }
 
-    // 2. Leaving Date & Time is required
-    if (!formData.leavingTime) {
-      newErrors.leavingTime = 'Leaving date and time is required.';
-    } else {
-      const leavingDate = new Date(formData.leavingTime);
-      const leavingHours = leavingDate.getHours();
-      const leavingMinutes = leavingDate.getMinutes();
+    if (formData.passType === 'Day Out') {
+      if (!formData.dayOutDate) {
+        newErrors.dayOutDate = 'Outing date is required.';
+      }
+      if (!formData.dayOutLeavingTime) {
+        newErrors.dayOutLeavingTime = 'Leaving time is required.';
+      }
+      if (!formData.dayOutReturnTime) {
+        newErrors.dayOutReturnTime = 'Expected return time is required.';
+      }
 
-      // For Day Out: must leave before 7:00 PM (19:00)
-      if (formData.passType === 'Day Out') {
-        if (leavingHours > 19 || (leavingHours === 19 && leavingMinutes >= 0)) {
-          newErrors.leavingTime = 'Leaving time must be before 7:00 PM for Day Out passes. Please choose an earlier time.';
+      if (formData.dayOutDate && formData.dayOutLeavingTime && formData.dayOutReturnTime) {
+        const departureStr = `${formData.dayOutDate}T${formData.dayOutLeavingTime}`;
+        const returnStr = `${formData.dayOutDate}T${formData.dayOutReturnTime}`;
+        const departureMs = Date.parse(departureStr);
+        const returnMs = Date.parse(returnStr);
+
+        if (Number.isNaN(departureMs)) {
+          newErrors.dayOutDate = 'Please enter a valid outing date and leaving time.';
+        } else if (departureMs <= Date.now()) {
+          newErrors.dayOutLeavingTime = 'Leaving date and time must be in the future.';
+        }
+
+        if (Number.isNaN(returnMs)) {
+          newErrors.dayOutReturnTime = 'Please enter a valid return time.';
+        } else if (!Number.isNaN(departureMs) && returnMs <= departureMs) {
+          newErrors.dayOutReturnTime = 'Expected return time must be after leaving time.';
         }
       }
-    }
+    } else {
+      if (!formData.leavingTime) {
+        newErrors.leavingTime = 'Leaving date and time is required.';
+      } else {
+        const leavingMs = Date.parse(formData.leavingTime);
+        if (Number.isNaN(leavingMs)) {
+          newErrors.leavingTime = 'Please enter a valid leaving date and time.';
+        } else if (leavingMs <= Date.now()) {
+          newErrors.leavingTime = 'Leaving date and time must be in the future.';
+        }
+      }
 
-    // 3. Night Out: Expected Return Date & Time is required and must be after leaving time
-    if (formData.passType === 'Night Out') {
       if (!formData.returnTime) {
         newErrors.returnTime = 'Expected return date and time is required.';
       } else if (formData.leavingTime) {
-        const leavingMs = new Date(formData.leavingTime).getTime();
-        const returnMs = new Date(formData.returnTime).getTime();
+        const leavingMs = Date.parse(formData.leavingTime);
+        const returnMs = Date.parse(formData.returnTime);
 
-        if (returnMs <= leavingMs) {
+        if (Number.isNaN(returnMs) || (!Number.isNaN(leavingMs) && returnMs <= leavingMs)) {
           newErrors.returnTime = 'Expected return date/time must be after leaving date/time.';
         }
       }
     }
 
-    // 4. Reason / Purpose is required (minimum 5 characters)
     if (!formData.reason.trim()) {
       newErrors.reason = 'Reason / purpose is required.';
     } else if (formData.reason.trim().length < 5) {
@@ -238,30 +232,33 @@ function ApplyGatePassModal({ isOpen, onClose, onSubmit }) {
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  };
+  }
 
-  // Handle form submission
-  const handleSubmit = (e) => {
+  // Validates inputs and passes departureAt and returnAt values to the parent submit handler
+  function handleSubmit(e) {
     e.preventDefault();
 
     if (!validate()) {
       return;
     }
 
-    // Ensure Day Out always stores 7:00 PM on the leaving date as return time
-    let finalReturnTime = formData.returnTime;
-    if (formData.passType === 'Day Out' && formData.leavingTime) {
-      const datePart = formData.leavingTime.split('T')[0];
-      finalReturnTime = `${datePart}T19:00`;
-    }
+    const finalLeavingTime =
+      formData.passType === 'Day Out'
+        ? `${formData.dayOutDate}T${formData.dayOutLeavingTime}`
+        : formData.leavingTime;
+
+    const finalReturnTime =
+      formData.passType === 'Day Out'
+        ? `${formData.dayOutDate}T${formData.dayOutReturnTime}`
+        : formData.returnTime;
 
     onSubmit({
       passType: formData.passType,
-      leavingTime: formData.leavingTime,
+      leavingTime: finalLeavingTime,
       returnTime: finalReturnTime,
       reason: formData.reason.trim(),
     });
-  };
+  }
 
   return (
     <Modal
@@ -303,7 +300,7 @@ function ApplyGatePassModal({ isOpen, onClose, onSubmit }) {
               <span className="gate-pass-info-title">Day Out Pass</span>
             </div>
             <p className="gate-pass-info-text">
-              Return time will be on the same day. Expected return is automatically set to <strong>7:00 PM</strong>.
+              Return time is on the same day (defaults to <strong>7:00 PM</strong>). Select your outing date, leaving time, and expected return time.
             </p>
           </div>
         ) : (
@@ -320,19 +317,45 @@ function ApplyGatePassModal({ isOpen, onClose, onSubmit }) {
 
         {/* Timings Section */}
         {formData.passType === 'Day Out' ? (
-          /* Day Out: Single Leaving Date & Time */
-          <div className="gate-pass-form-group">
-            <FormInput
-              id="gatepass-leaving-time"
-              name="leavingTime"
-              type="datetime-local"
-              label="Leaving Date & Time"
-              value={formData.leavingTime}
-              onChange={handleLeavingTimeChange}
-              error={errors.leavingTime}
-              required
-            />
-          </div>
+          /* Day Out: Dedicated Date, Leaving Time, and Return Time */
+          <>
+            <div className="gate-pass-form-group">
+              <FormInput
+                id="gatepass-dayout-date"
+                name="dayOutDate"
+                type="date"
+                label="Outing Date"
+                value={formData.dayOutDate}
+                onChange={handleChange}
+                error={errors.dayOutDate}
+                required
+              />
+            </div>
+
+            <div className="gate-pass-form-row">
+              <FormInput
+                id="gatepass-dayout-leaving-time"
+                name="dayOutLeavingTime"
+                type="time"
+                label="Leaving Time"
+                value={formData.dayOutLeavingTime}
+                onChange={handleChange}
+                error={errors.dayOutLeavingTime}
+                required
+              />
+
+              <FormInput
+                id="gatepass-dayout-return-time"
+                name="dayOutReturnTime"
+                type="time"
+                label="Expected Return Time"
+                value={formData.dayOutReturnTime}
+                onChange={handleChange}
+                error={errors.dayOutReturnTime}
+                required
+              />
+            </div>
+          </>
         ) : (
           /* Night Out: Leaving and Expected Return in 2 columns */
           <div className="gate-pass-form-row">
@@ -342,7 +365,7 @@ function ApplyGatePassModal({ isOpen, onClose, onSubmit }) {
               type="datetime-local"
               label="Leaving Date & Time"
               value={formData.leavingTime}
-              onChange={handleLeavingTimeChange}
+              onChange={handleChange}
               error={errors.leavingTime}
               required
             />
@@ -400,22 +423,25 @@ function ApplyGatePassModal({ isOpen, onClose, onSubmit }) {
   );
 }
 
-/**
- * GatePass Page Component
- * Allows hostel residents to view gate pass history, dynamic statistics, and apply for outings
- * with persistent LocalStorage integration.
- */
+// Displays student gate pass history, summary stats, and the apply/cancel workflows using shared university data
 function GatePass() {
-  // ── Dynamic Gate Pass State with useLocalStorage Custom Hook ──
-  const [gatePasses, setGatePasses] = useLocalStorage(
-    STORAGE_KEY,
-    INITIAL_GATE_PASSES
-  );
+  const { user } = useAuth();
+  const api = useUniversityData();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
-  // Auto-dismiss toast notification after 4 seconds
+  // Shows a storage recovery error in a toast if the shared data service failed to load
+  useEffect(() => {
+    if (api && api.error) {
+      setToast({
+        message: api.error,
+        type: 'error',
+      });
+    }
+  }, [api]);
+
+  // Automatically dismisses the toast notification after 4 seconds
   useEffect(() => {
     if (toast) {
       const timer = setTimeout(() => {
@@ -425,80 +451,141 @@ function GatePass() {
     }
   }, [toast]);
 
-  // ── Dynamic Statistics Calculation ──
+  // Loads and normalizes the logged-in student's gate passes from shared university data
+  const gatePasses = useMemo(() => {
+    if (!user || !user.id || !api || typeof api.getStudentGatePasses !== 'function') {
+      return [];
+    }
+    const rawPasses = api.getStudentGatePasses(user.id);
+    const mapped = rawPasses.map(mapGatePassRecord);
+    return mapped.reverse();
+  }, [api, user]);
+
+  // Calculates summary counts for the top statistics cards using lowercase shared statuses
   const stats = useMemo(() => {
     return {
       total: gatePasses.length,
-      pending: gatePasses.filter((p) => p.status === 'Pending').length,
-      approved: gatePasses.filter((p) => p.status === 'Approved').length,
-      rejected: gatePasses.filter((p) => p.status === 'Rejected').length,
+      pending: gatePasses.filter((p) => p.status === 'pending').length,
+      approved: gatePasses.filter((p) => p.status === 'approved').length,
+      rejected: gatePasses.filter((p) => p.status === 'rejected').length,
     };
   }, [gatePasses]);
 
-  // Modal open and close handlers
-  const handleOpenModal = () => {
+  // Opens the Apply Gate Pass modal
+  function handleOpenModal() {
     setIsModalOpen(true);
-  };
+  }
 
-  const handleCloseModal = () => {
+  // Closes the Apply Gate Pass modal
+  function handleCloseModal() {
     setIsModalOpen(false);
-  };
+  }
 
-  // Handle form submission: prepend new pass, close modal, and display success toast
-  const handleFormSubmit = (formData) => {
-    const newPass = {
-      id: `gp-${Date.now()}`,
-      passType: formData.passType,
-      leavingTime: formData.leavingTime,
-      returnTime: formData.returnTime,
+  // Dismisses the active toast notification
+  function handleDismissToast() {
+    setToast(null);
+  }
+
+  // Submits a new gate pass to shared data and shows success or error feedback
+  function handleFormSubmit(formData) {
+    if (!api || typeof api.createGatePass !== 'function') {
+      setToast({
+        message: (api && api.error) || 'Gate pass service is currently unavailable.',
+        type: 'error',
+      });
+      return;
+    }
+
+    const result = api.createGatePass({
       reason: formData.reason,
-      status: 'Pending',
-    };
-
-    setGatePasses((prev) => [newPass, ...prev]);
-    setIsModalOpen(false);
-    setToast({
-      message: `Your ${formData.passType} gate pass request has been submitted and is awaiting warden review.`,
-      type: 'success',
+      destination: '',
+      departureAt: formData.leavingTime,
+      returnAt: formData.returnTime,
+      category: formData.passType,
     });
-  };
 
-  // Cancel pending gate pass request
-  const handleCancelPass = (id) => {
+    if (result && result.success) {
+      setIsModalOpen(false);
+      setToast({
+        message: `Your ${formData.passType} gate pass request has been submitted and is awaiting warden review.`,
+        type: 'success',
+      });
+    } else {
+      setToast({
+        message: (result && result.error) || 'Failed to submit gate pass request.',
+        type: 'error',
+      });
+    }
+  }
+
+  // Cancels a pending gate pass after confirmation and displays the mutation result
+  function handleCancelPass(id) {
     const isConfirmed = window.confirm(
       'Are you sure you want to cancel this pending gate pass request?'
     );
 
-    if (isConfirmed) {
-      setGatePasses((prev) => prev.filter((p) => p.id !== id));
+    if (!isConfirmed) {
+      return;
+    }
+
+    if (!api || typeof api.cancelGatePass !== 'function') {
+      setToast({
+        message: (api && api.error) || 'Gate pass service is currently unavailable.',
+        type: 'error',
+      });
+      return;
+    }
+
+    const result = api.cancelGatePass(id);
+    if (result && result.success) {
       setToast({
         message: 'Gate pass request cancelled successfully.',
         type: 'info',
       });
+    } else {
+      setToast({
+        message: (result && result.error) || 'Failed to cancel gate pass request.',
+        type: 'error',
+      });
     }
-  };
+  }
 
-  // Helper for status badge CSS classes
-  const getStatusBadge = (status) => {
+  // Returns badge label, CSS class, and icon for each shared lowercase gate pass status
+  function getStatusBadge(status) {
     switch (status) {
-      case 'Approved':
+      case 'approved':
         return {
+          label: 'Approved',
           className: 'gate-pass-status-approved',
           icon: <CheckCircle2 size={13} />,
         };
-      case 'Rejected':
+      case 'rejected':
         return {
+          label: 'Rejected',
           className: 'gate-pass-status-rejected',
           icon: <XCircle size={13} />,
         };
-      case 'Pending':
+      case 'returned':
+        return {
+          label: 'Returned',
+          className: 'gate-pass-status-returned',
+          icon: <CheckCircle2 size={13} />,
+        };
+      case 'cancelled':
+        return {
+          label: 'Cancelled',
+          className: 'gate-pass-status-cancelled',
+          icon: <XCircle size={13} />,
+        };
+      case 'pending':
       default:
         return {
+          label: 'Pending',
           className: 'gate-pass-status-pending',
           icon: <AlertCircle size={13} />,
         };
     }
-  };
+  }
 
   return (
     <div className="gate-pass-page">
@@ -507,7 +594,7 @@ function GatePass() {
         <Toast
           message={toast.message}
           type={toast.type}
-          onClose={() => setToast(null)}
+          onClose={handleDismissToast}
         />
       )}
 
@@ -598,7 +685,7 @@ function GatePass() {
 
                     <span className={`gate-pass-status-badge ${statusInfo.className}`}>
                       {statusInfo.icon}
-                      {pass.status}
+                      {statusInfo.label}
                     </span>
                   </div>
 
@@ -616,19 +703,19 @@ function GatePass() {
                       <span className="gate-pass-time-label">
                         <Clock size={12} /> Leaving
                       </span>
-                      <span className="gate-pass-time-value">{formatDateTime(pass.leavingTime)}</span>
+                      <span className="gate-pass-time-value">{formatDateTime(pass.departureAt)}</span>
                     </div>
 
                     <div className="gate-pass-time-col">
                       <span className="gate-pass-time-label">
                         <Calendar size={12} /> Expected Return
                       </span>
-                      <span className="gate-pass-time-value">{formatDateTime(pass.returnTime)}</span>
+                      <span className="gate-pass-time-value">{formatDateTime(pass.returnAt)}</span>
                     </div>
                   </div>
 
-                  {/* Cancel Action: Visible ONLY for Pending requests */}
-                  {pass.status === 'Pending' && (
+                  {/* Cancel Action: Visible ONLY for pending requests */}
+                  {pass.status === 'pending' && (
                     <div className="gate-pass-card-footer">
                       <button
                         type="button"

@@ -1,26 +1,167 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { Users, Sparkles, CheckCircle2, Calendar, Search } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Users, Sparkles, CheckCircle2, Calendar, Search, Link2 } from 'lucide-react';
 import initialClubs from '../../data/clubs.json';
 import ClubCard from '../../components/clubs/ClubCard';
 import ClubFilters from '../../components/clubs/ClubFilters';
 import Toast from '../../components/ui/Toast/Toast';
 import Modal from '../../components/ui/Modal/Modal';
 import useClubMemberships from '../../hooks/useClubMemberships';
+import useDebounce from '../../hooks/useDebounce';
 import { useNotifications } from '../../context/NotificationContext';
 import './Clubs.css';
 
 const CATEGORIES = ['All', 'Technical', 'Cultural', 'Sports', 'Entrepreneurship', 'Social Service'];
+const VALID_SORTS = ['name-asc', 'name-desc', 'members-desc', 'members-asc'];
+const DEFAULT_CATEGORY = 'All';
+const DEFAULT_SORT = 'name-asc';
 
-/**
- * Page 1: Clubs Home (/clubs)
- * Comprehensive listing of university clubs and societies with real-time search,
- * filtering, sorting, membership toggles, and state persistence.
- */
-const Clubs = () => {
-  // ── 1. State Management (useState) ──
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('All');
-  const [sortBy, setSortBy] = useState('name-asc');
+// Validates the category query parameter from the URL and returns a safe default if invalid.
+function getValidCategory(rawCategory) {
+  if (!rawCategory) return DEFAULT_CATEGORY;
+  const matched = CATEGORIES.find(
+    (category) => category.toLowerCase() === rawCategory.toLowerCase()
+  );
+  return matched || DEFAULT_CATEGORY;
+}
+
+// Validates the sort query parameter from the URL so unrecognized values fall back safely.
+function getValidSort(rawSort) {
+  if (rawSort && VALID_SORTS.includes(rawSort)) {
+    return rawSort;
+  }
+  return DEFAULT_SORT;
+}
+
+// Copies a URL string to the user's clipboard with a fallback for older browser contexts.
+async function copyTextToClipboard(text) {
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to the temporary textarea fallback if Clipboard API is blocked.
+    }
+  }
+
+  try {
+    const tempInput = document.createElement('textarea');
+    tempInput.value = text;
+    tempInput.setAttribute('readonly', '');
+    tempInput.style.position = 'fixed';
+    tempInput.style.opacity = '0';
+    document.body.appendChild(tempInput);
+    tempInput.select();
+    const copied = document.execCommand('copy');
+    document.body.removeChild(tempInput);
+    return copied;
+  } catch {
+    return false;
+  }
+}
+
+// Renders the Clubs page title, description, copy-link button, and quick search button.
+function ClubsHeader({ onFocusSearch, onCopyLink }) {
+  return (
+    <div className="clubs-header-card">
+      <div className="clubs-header-content">
+        <div className="clubs-header-badge">
+          <Sparkles size={14} />
+          <span>Campus Communities</span>
+        </div>
+        <h1 className="page-title">Clubs & Student Societies</h1>
+        <p className="page-subtitle">
+          Explore active student organizations, develop technical and creative leadership skills,
+          and build lifelong connections across UNIVO.
+        </p>
+      </div>
+
+      <div className="clubs-header-actions">
+        <button
+          type="button"
+          className="clubs-copy-link-btn"
+          onClick={onCopyLink}
+          title="Copy shareable link with current filters"
+        >
+          <Link2 size={16} />
+          <span>Copy link to this view</span>
+        </button>
+
+        {/* Quick Focus Button utilizing useRef */}
+        <button
+          type="button"
+          className="clubs-quick-search-trigger"
+          onClick={onFocusSearch}
+          title="Jump to search bar"
+        >
+          <Search size={16} />
+          <span>Find a Club</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// Renders the four summary stat cards at the top of the Clubs page.
+function ClubsStatsGrid({ stats }) {
+  return (
+    <div className="clubs-stats-grid">
+      <div className="clubs-stat-card">
+        <div className="stat-card-icon clubs-icon-blue">
+          <Users size={20} />
+        </div>
+        <div className="stat-card-info">
+          <span className="stat-card-value">{stats.totalClubs}</span>
+          <span className="stat-card-label">Active Societies</span>
+        </div>
+      </div>
+
+      <div className="clubs-stat-card">
+        <div className="stat-card-icon clubs-icon-green">
+          <CheckCircle2 size={20} />
+        </div>
+        <div className="stat-card-info">
+          <span className="stat-card-value">{stats.joinedCount}</span>
+          <span className="stat-card-label">Your Memberships</span>
+        </div>
+      </div>
+
+      <div className="clubs-stat-card">
+        <div className="stat-card-icon clubs-icon-purple">
+          <Sparkles size={20} />
+        </div>
+        <div className="stat-card-info">
+          <span className="stat-card-value">{stats.activeCategories}</span>
+          <span className="stat-card-label">Domains & Interests</span>
+        </div>
+      </div>
+
+      <div className="clubs-stat-card">
+        <div className="stat-card-icon clubs-icon-red">
+          <Calendar size={20} />
+        </div>
+        <div className="stat-card-info">
+          <span className="stat-card-value">Weekly</span>
+          <span className="stat-card-label">Workshops & Meets</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Main Clubs page (/clubs) that syncs search, category, and sort state with URL query params.
+function Clubs() {
+  // ── 1. URL Search Params & Debounced Search State ──
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlSearchQuery = searchParams.get('q') || '';
+  const selectedCategory = getValidCategory(searchParams.get('category'));
+  const sortBy = getValidSort(searchParams.get('sort'));
+
+  // Local input keeps typing instant while debouncedSearchQuery updates the URL after 300ms.
+  const [searchInput, setSearchInput] = useState(urlSearchQuery);
+  const debouncedSearchQuery = useDebounce(searchInput, 300);
+  const prevDebouncedQueryRef = useRef(debouncedSearchQuery);
+
   const [toast, setToast] = useState(null);
 
   // Modal confirmation for leaving a club
@@ -34,32 +175,70 @@ const Clubs = () => {
   // Dedicated ref to programmatically focus the search input
   const searchInputRef = useRef(null);
 
-  // Scroll to top on mount and set document title
+  // Scrolls to the top and sets the page title when the Clubs page first mounts.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     document.title = 'Clubs & Societies | UNIVO';
   }, []);
 
+  // Keeps the search box in sync when URL query params change from browser Back/Forward or Reset.
+  useEffect(() => {
+    setSearchInput(urlSearchQuery);
+  }, [urlSearchQuery]);
+
+  // Updates a single URL query parameter while preserving other active filters and removing defaults.
+  const updateUrlParam = useCallback(
+    (key, value, defaultValue) => {
+      const nextParams = new URLSearchParams(searchParams);
+      const cleanedValue = typeof value === 'string' ? value.trim() : value;
+
+      if (!cleanedValue || cleanedValue === defaultValue) {
+        nextParams.delete(key);
+      } else {
+        nextParams.set(key, cleanedValue);
+      }
+
+      setSearchParams(nextParams);
+    },
+    [searchParams, setSearchParams]
+  );
+
+  // Pushes the debounced search query to the URL once the user pauses typing.
+  useEffect(() => {
+    if (debouncedSearchQuery === prevDebouncedQueryRef.current) {
+      return;
+    }
+    prevDebouncedQueryRef.current = debouncedSearchQuery;
+
+    const trimmedDebounced = debouncedSearchQuery.trim();
+    const trimmedUrlQuery = urlSearchQuery.trim();
+    if (trimmedDebounced === trimmedUrlQuery) {
+      return;
+    }
+
+    updateUrlParam('q', debouncedSearchQuery, '');
+  }, [debouncedSearchQuery, urlSearchQuery, updateUrlParam]);
+
   // ── 4. Derived & Memoized Data (useMemo) ──
-  // Efficiently filter and sort clubs list based on search query, category, and sort mode
+  // Filters and sorts the clubs list based on debounced search, category, and sort mode.
   const filteredAndSortedClubs = useMemo(() => {
     let result = [...initialClubs];
 
     // Filter by category
-    if (selectedCategory !== 'All') {
+    if (selectedCategory !== DEFAULT_CATEGORY) {
       result = result.filter(
         (club) => club.category.toLowerCase() === selectedCategory.toLowerCase()
       );
     }
 
-    // Filter by search query (case-insensitive search across name, tagline, description)
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase().trim();
+    // Filter by debounced search query (case-insensitive search across name, tagline, category)
+    if (debouncedSearchQuery.trim()) {
+      const query = debouncedSearchQuery.toLowerCase().trim();
       result = result.filter(
         (club) =>
-          club.name.toLowerCase().includes(q) ||
-          club.tagline.toLowerCase().includes(q) ||
-          club.category.toLowerCase().includes(q)
+          club.name.toLowerCase().includes(query) ||
+          club.tagline.toLowerCase().includes(query) ||
+          club.category.toLowerCase().includes(query)
       );
     }
 
@@ -80,11 +259,11 @@ const Clubs = () => {
     });
 
     return result;
-  }, [searchQuery, selectedCategory, sortBy]);
+  }, [debouncedSearchQuery, selectedCategory, sortBy]);
 
-  // Overall platform statistics
+  // Calculates summary statistics for the top metric cards.
   const stats = useMemo(() => {
-    const totalMembers = initialClubs.reduce((acc, c) => acc + c.membersCount, 0);
+    const totalMembers = initialClubs.reduce((acc, club) => acc + club.membersCount, 0);
     return {
       totalClubs: initialClubs.length,
       totalMembers,
@@ -94,37 +273,58 @@ const Clubs = () => {
   }, [totalJoined]);
 
   // ── 5. Memoized Event Handlers (useCallback) ──
+  // Updates the controlled search input immediately while debounce handles the URL update.
   const handleSearchChange = useCallback((query) => {
-    setSearchQuery(query);
+    setSearchInput(query);
   }, []);
 
-  const handleCategoryChange = useCallback((category) => {
-    setSelectedCategory(category);
-  }, []);
+  // Stores the selected category in the URL query string so it survives refresh and Back navigation.
+  const handleCategoryChange = useCallback(
+    (category) => {
+      updateUrlParam('category', category, DEFAULT_CATEGORY);
+    },
+    [updateUrlParam]
+  );
 
-  const handleSortChange = useCallback((sort) => {
-    setSortBy(sort);
-  }, []);
+  // Stores the selected sort option in the URL query string.
+  const handleSortChange = useCallback(
+    (sort) => {
+      updateUrlParam('sort', sort, DEFAULT_SORT);
+    },
+    [updateUrlParam]
+  );
 
+  // Clears all URL filters and search text, then returns focus to the search input.
   const handleResetFilters = useCallback(() => {
-    setSearchQuery('');
-    setSelectedCategory('All');
-    setSortBy('name-asc');
+    setSearchInput('');
+    setSearchParams({});
+    searchInputRef.current?.focus();
+  }, [setSearchParams]);
+
+  // Moves keyboard focus to the search input when clicking the header quick-search button.
+  const handleFocusSearch = useCallback(() => {
     searchInputRef.current?.focus();
   }, []);
 
-  // Membership toggle logic
+  // Copies the current browser URL (including active filters) and displays Toast feedback.
+  const handleCopyViewLink = useCallback(async () => {
+    const copied = await copyTextToClipboard(window.location.href);
+    if (copied) {
+      setToast({ message: 'Link to this view copied to clipboard!', type: 'success' });
+    } else {
+      setToast({ message: 'Could not copy the link automatically.', type: 'error' });
+    }
+  }, []);
+
+  // Joins a club immediately or opens the confirmation modal before leaving an already-joined club.
   const handleToggleMembership = useCallback(
     (club) => {
       if (isMember(club.id)) {
-        // Open confirmation modal before leaving
         setClubToLeave(club);
       } else {
-        // Join immediately
         const res = joinClub(club.id, club.name);
         if (res.success) {
           setToast({ message: res.message, type: 'success' });
-          // Also sync with portal notification center
           try {
             addNotification({
               title: `Joined ${club.name}`,
@@ -140,6 +340,7 @@ const Clubs = () => {
     [isMember, joinClub, addNotification]
   );
 
+  // Completes leaving a club after the user confirms in the modal and shows feedback.
   const confirmLeaveClub = useCallback(() => {
     if (!clubToLeave) return;
     const res = leaveClub(clubToLeave.id, clubToLeave.name);
@@ -147,80 +348,27 @@ const Clubs = () => {
     setClubToLeave(null);
   }, [clubToLeave, leaveClub]);
 
+  // Closes the leave-club confirmation modal without changing membership.
+  const handleCloseLeaveModal = useCallback(() => {
+    setClubToLeave(null);
+  }, []);
+
+  // Clears the active toast message when dismissed or auto-closed.
+  const handleCloseToast = useCallback(() => {
+    setToast(null);
+  }, []);
+
   return (
     <div className="clubs-page">
       {/* ── Page Header ── */}
-      <div className="clubs-header-card">
-        <div className="clubs-header-content">
-          <div className="clubs-header-badge">
-            <Sparkles size={14} />
-            <span>Campus Communities</span>
-          </div>
-          <h1 className="page-title">Clubs & Student Societies</h1>
-          <p className="page-subtitle">
-            Explore active student organizations, develop technical and creative leadership skills,
-            and build lifelong connections across UNIVO.
-          </p>
-        </div>
-
-        {/* Quick Focus Button utilizing useRef */}
-        <button
-          type="button"
-          className="clubs-quick-search-trigger"
-          onClick={() => searchInputRef.current?.focus()}
-          title="Jump to search bar"
-        >
-          <Search size={16} />
-          <span>Find a Club</span>
-        </button>
-      </div>
+      <ClubsHeader onFocusSearch={handleFocusSearch} onCopyLink={handleCopyViewLink} />
 
       {/* ── Summary Stats Cards ── */}
-      <div className="clubs-stats-grid">
-        <div className="clubs-stat-card">
-          <div className="stat-card-icon clubs-icon-blue">
-            <Users size={20} />
-          </div>
-          <div className="stat-card-info">
-            <span className="stat-card-value">{stats.totalClubs}</span>
-            <span className="stat-card-label">Active Societies</span>
-          </div>
-        </div>
+      <ClubsStatsGrid stats={stats} />
 
-        <div className="clubs-stat-card">
-          <div className="stat-card-icon clubs-icon-green">
-            <CheckCircle2 size={20} />
-          </div>
-          <div className="stat-card-info">
-            <span className="stat-card-value">{stats.joinedCount}</span>
-            <span className="stat-card-label">Your Memberships</span>
-          </div>
-        </div>
-
-        <div className="clubs-stat-card">
-          <div className="stat-card-icon clubs-icon-purple">
-            <Sparkles size={20} />
-          </div>
-          <div className="stat-card-info">
-            <span className="stat-card-value">{stats.activeCategories}</span>
-            <span className="stat-card-label">Domains & Interests</span>
-          </div>
-        </div>
-
-        <div className="clubs-stat-card">
-          <div className="stat-card-icon clubs-icon-red">
-            <Calendar size={20} />
-          </div>
-          <div className="stat-card-info">
-            <span className="stat-card-value">Weekly</span>
-            <span className="stat-card-label">Workshops & Meets</span>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Filters & Search Toolbar (Component Composition & Lifting State Up) ── */}
+      {/* ── Filters & Search Toolbar ── */}
       <ClubFilters
-        searchQuery={searchQuery}
+        searchQuery={searchInput}
         onSearchChange={handleSearchChange}
         searchInputRef={searchInputRef}
         selectedCategory={selectedCategory}
@@ -241,8 +389,9 @@ const Clubs = () => {
           </div>
           <h3 className="empty-state-title">No clubs match your criteria</h3>
           <p className="empty-state-text">
-            We couldn't find any student society matching "{searchQuery}" in category "
-            {selectedCategory}". Try clearing your filters or searching with a different term.
+            We couldn&apos;t find any student society matching &quot;{debouncedSearchQuery}&quot; in
+            category &quot;{selectedCategory}&quot;. Try clearing your filters or searching with a
+            different term.
           </p>
           <button
             type="button"
@@ -268,7 +417,7 @@ const Clubs = () => {
       {/* ── Leave Club Confirmation Modal ── */}
       <Modal
         isOpen={Boolean(clubToLeave)}
-        onClose={() => setClubToLeave(null)}
+        onClose={handleCloseLeaveModal}
         title="Leave Club Confirmation"
         size="sm"
       >
@@ -285,7 +434,7 @@ const Clubs = () => {
             <button
               type="button"
               className="modal-btn-cancel"
-              onClick={() => setClubToLeave(null)}
+              onClick={handleCloseLeaveModal}
             >
               Keep Membership
             </button>
@@ -301,9 +450,9 @@ const Clubs = () => {
       </Modal>
 
       {/* ── Toast Feedback Notification ── */}
-      <Toast toast={toast} onClose={() => setToast(null)} />
+      <Toast toast={toast} onClose={handleCloseToast} />
     </div>
   );
-};
+}
 
 export default Clubs;
