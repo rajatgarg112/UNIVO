@@ -1,19 +1,19 @@
-# UNIVO Phase 1 — Team Contract
+# UNIVO — Team Contract
 
 ## Status and boundaries
 
-Implemented: three demo roles, validated credentials, canonical account IDs, sanitized LocalStorage sessions, logout, role guards, lazy portal route registries, role-specific navigation/search/titles, legacy Student redirects, and temporary Faculty/Warden pages. Existing Student implementations stay in `src/pages/` and existing module components stay in place. Settings reuses ThemeContext; Student Notifications exposes the existing NotificationContext. Public signup is explicitly unavailable; password recovery and OTP remain existing UI demonstrations and do not create sessions.
+Implemented: three demo roles, validated credentials, canonical account IDs, sanitized LocalStorage sessions, logout, role guards, lazy portal route registries, role-specific navigation/search/titles, legacy Student redirects, and integrated Student, Faculty and Warden portals. Existing Student implementations stay in `src/pages/` and existing module components stay in place. Settings reuses ThemeContext; each portal exposes the existing NotificationContext. Public signup is explicitly unavailable; password recovery and OTP remain existing UI demonstrations and do not create sessions.
 
-**Frontend demonstration, not production security:** credentials are intentionally shipped in client code. LocalStorage can be changed by the browser owner; route guards are UI boundaries, not a secure authorization system. No backend, password recovery service, real registration, or secure identity verification is provided. Do not use real credentials or sensitive records. Passwords are excluded from `uv_auth`; profile updates accept only `name`, `email`, and `avatar`. Login always validates the fixed demo credentials, even if a contact email is edited. Invalid/old sessions (including the previous erroneous STUDENT001 identity) require login again. If storage is unavailable, auth works in memory only.
+**Frontend demonstration, not production security:** credentials are intentionally shipped in client code. LocalStorage can be changed by the browser owner; route guards are UI boundaries, not a secure authorization system. No backend, password recovery service, real registration, or secure identity verification is provided. Do not use real credentials or sensitive records. Passwords are excluded from `uv_auth`; AuthContext session updates accept only `name`, `email`, and `avatar`. Login always validates the fixed demo credentials, even if a contact email is edited. Invalid/old sessions (including the previous erroneous STUDENT001 identity) require login again. If storage is unavailable, auth works in memory only.
 
-Faculty and Warden routes are labeled placeholders, including their profiles; no business workflows or shared UniversityDataContext have been implemented. Shared interfaces below are proposals only.
+The shared UniversityDataProvider is active. Student personal edits use the shared student record. The seven business workflows require separate cutover review. No flags are enabled by application startup.
 
 ## Ownership
 
 | Developer | Responsibility | Owned files/folders |
 | --- | --- | --- |
-| Arnav | Core architecture, authentication, routing, shared data design and integration | `src/config/`, `src/context/`, `src/router/`, `src/portals/registry.js`, `src/portals/shared/`, shared layouts/components, tests, this contract |
-| Tanvi | Student Portal | `src/portals/student/`; existing Student pages under `src/pages/` (Dashboard, Profile, Attendance, Timetable, Assignments, NotesHub, Library, Hostel, Placement, Career, clubs, events) and corresponding module components/hooks |
+| Arnav | Core architecture, authentication, routing, shared data design, integration and Library | `src/services/`, `src/pages/Library/`, `src/data/library.json`, `src/config/`, `src/context/`, `src/router/`, `src/portals/registry.js`, `src/portals/shared/`, shared layouts/components, tests, this contract |
+| Tanvi | Student Portal | `src/portals/student/`; existing Student pages under `src/pages/` (Dashboard, Profile, Attendance, Timetable, Assignments, NotesHub, Hostel, Placement, Career, clubs, events) and corresponding module components/hooks |
 | Rajat | Faculty Portal | `src/portals/faculty/` |
 | Pranav | Warden Portal | `src/portals/warden/` |
 
@@ -38,8 +38,8 @@ Each prefix below owns its entire namespace, including a guarded local 404. Open
 | Prefix | Registered relative routes |
 | --- | --- |
 | `/student` | `dashboard`, `profile`, `attendance`, `timetable`, `assignments`, `notes`, `library`, `hostel`, `hostel/room/:roomId`, `hostel/requests`, `hostel/gatepass`, `placements`, `placements/:id`, `placements/applications`, `placement` (alias), `career`, `career/internships`, `clubs`, `clubs/:clubId`, `events`, `events/:eventId`, `settings`, `notifications` |
-| `/faculty` | `dashboard`, `profile`, `classes`, `subjects`, `students`, `timetable`, `attendance`, `assignments`, `submissions`, `notes`, `announcements`, `settings` |
-| `/warden` | `dashboard`, `profile`, `hostel`, `rooms`, `residents`, `room-allocation`, `gate-passes`, `complaints`, `announcements`, `settings` |
+| `/faculty` | `dashboard`, `profile`, `classes`, `subjects`, `students`, `timetable`, `attendance`, `assignments`, `submissions`, `notes`, `announcements`, `settings`, `notifications` |
+| `/warden` | `dashboard`, `profile`, `hostel`, `rooms`, `residents`, `room-allocation`, `gate-passes`, `complaints`, `announcements`, `settings`, `notifications` |
 
 Existing unprefixed Student routes redirect to `/student` plus the original path, preserving actual dynamic values, query strings, fragments and router state. `/placement` redirects via `/student/placement` to `/student/placements`; query/fragment are retained. Static `placements/applications` takes precedence over `placements/:id`. Existing Student links therefore remain compatible without rewriting page implementations. New Student links should use `/student/...` directly. These aliases remain Student-only; Faculty/Warden do not use unprefixed Student URLs.
 
@@ -72,48 +72,31 @@ Nested registration uses `children: [{ path: ':id', title: 'Class Details', Comp
 
 All portals reuse DashboardLayout, Sidebar, Topbar, Badge, forms, Modal, Toast and existing CSS as appropriate. Shared placeholders use Badge plus the existing layout and page classes. Use `useAuth()` for `{ user, isLoggedIn, login, logout, updateUser, demoLogin }`. `login({ role, email, password })` returns `{ ok, user }` or `{ ok: false, error }`; arbitrary caller-supplied user objects cannot establish sessions. `demoLogin(role)` remains a compatibility helper using the same credential path. Never implement role selection in signup/profile.
 
-Topbar Student search retains existing content sources and adds navigation matches. Faculty/Warden search indexes only their own navigation until real modules exist. Enter opens the first match; no-match queries stay in the dropdown. Profile and Settings destinations use the current role. Student bell opens existing notifications; Faculty/Warden bells open their Announcements placeholders without displaying Student notification counts.
+Topbar Student search retains existing content sources and adds navigation matches. Faculty/Warden search indexes only their own navigation for the current role. Enter opens the first match; no-match queries stay in the dropdown. Profile and Settings destinations use the current role. All three bells link to the role-protected shared Notifications page. Badges count only unread items for the authenticated recipient.
 
 ## Theme and responsiveness
 
 Preserve all existing red, white, navy and dark styling. Do not replace App.css or ThemeContext.jsx. Preserve light/dark/system behavior. Use current classes, shared components and scoped regular CSS for future additions. No new framework, theme system, global reset, backend, or UI kit. Verify desktop expanded/collapsed Sidebar and mobile drawer. DashboardLayout closes the mobile drawer on navigation.
 
-## Proposed shared data contracts — NOT IMPLEMENTED
+## Shared contracts and handoff
 
-These are planning interfaces for later integration; current Student LocalStorage keys and data shapes remain unchanged. No migration, repository layer or UniversityDataContext is introduced in Phase 1. Agree these shapes with Arnav before adopting them.
+[SHARED_DATA_API.md](SHARED_DATA_API.md) lists the implemented signatures, permissions and minimal portal follow-up. [STUDENT_DATA_MIGRATION.md](STUDENT_DATA_MIGRATION.md) describes verified backups, migration review, validation and explicit per-workflow activation. Use `useUniversityData()` for business records. Keep `getStudentSubmissions(studentId)` and the pending Warden queue contract intact. Never infer recipient delivery from an author's own readback.
 
-All records use stable string IDs, ISO 8601 timestamp strings and canonical user IDs (`STU001`, `FAC001`, `WAR001`). Dates use `YYYY-MM-DD`; agree campus timezone explicitly. Avoid duplicating user profiles inside records. References must point to existing entities. Proposed storage namespace: `uv_shared_v1_*` (not created yet).
+- Arnav owns shared services, reconciliation, notification routes and cutover decisions. Library belongs to Arnav.
+- Tanvi owns Student pages outside Library. Review the three coordinated profile consumers and confirm the baseline and daily attendance do not overlap. Keep the existing assignment and submission integration.
+- Rajat owns Faculty UI and the announcement hint. Pranav owns Warden announcement verification, audience filters and the history/return UI. Keep business changes coordinated with those owners.
 
-| Entity | Proposed required fields | Proposed lifecycle and ownership |
-| --- | --- | --- |
-| Attendance | `id`, `studentId`, `facultyId`, `classId`, `subjectId`, `date`, `status`, `updatedAt` | `present`, `absent`, `late`, `excused`; Faculty writes, Student reads; unique student/class/subject/date record (add sessionId if multiple daily sessions) |
-| Assignment | `id`, `facultyId`, `classId`, `subjectId`, `title`, `description`, `dueAt`, `maxMarks`, `status`, `createdAt`, `updatedAt` | `draft`, `published`, `closed`; Faculty owns; Student reads published items |
-| Submission | `id`, `assignmentId`, `studentId`, `submittedAt`, `contentUrl`, `status`, `grade`, `feedback`, `gradedBy`, `gradedAt` | `submitted`, `returned`, `graded`; Student submits own work, Faculty grades; grading fields nullable until grading; agree resubmission versioning |
-| Gate pass | `id`, `studentId`, `hostelId`, `reason`, `destination`, `departureAt`, `returnAt`, `status`, `reviewedBy`, `reviewedAt`, `reviewNote`, `createdAt` | `pending`, `approved`, `rejected`, `cancelled`, `returned`; Student requests, Warden reviews; review fields nullable until decision; return after departure |
-| Complaint | `id`, `studentId`, `hostelId`, `roomId`, `category`, `description`, `status`, `assignedTo`, `resolution`, `createdAt`, `updatedAt`, `resolvedAt` | `open`, `in_progress`, `resolved`, `closed`; Student raises, Warden manages; resolution fields nullable until resolved |
+## Git workflow
 
-Proposed operations (not exported): `listAttendance(studentId)`, `recordAttendance(record)`, `listAssignments(classId)`, `createAssignment(record)`, `submitAssignment(record)`, `gradeSubmission(id, grade, feedback)`, `requestGatePass(record)`, `reviewGatePass(id, decision)`, `createComplaint(record)`, `updateComplaintStatus(id, status)`. Later integration must define validation, transitions, data migration, collision handling and persistence tests together. Frontend role ownership describes demo UI behavior only; production authorization requires a server.
-
-## Git workflow and handoff
-
-Baseline inspected: `e2bd59c`; current branch: `arnav-changes`; integration: `develop`; stable: `main`. Phase 1 is left uncommitted for review. No automatic branch switch, commit, push or merge.
-
-After the user reviews this foundation, Arnav can commit it on `arnav-changes` and open a reviewed PR into `develop`. Teammates should integrate the approved foundation from `develop` into their own feature branches before building pages. Work within owned folders, run lint/build/tests, and submit focused PRs back to `develop`. Promote to `main` only after team review and integration verification. Do not independently rebuild shared auth/layouts or commit generated dist/node_modules.
-
-- Tanvi: keep Student pages in place; register future pages/navigation under `src/portals/student/`; use prefixed URLs for new links.
-- Rajat: replace Faculty placeholders one at a time under `src/portals/faculty/pages/`; update only Faculty route/navigation registries.
-- Pranav: replace Warden placeholders one at a time under `src/portals/warden/pages/`; update only Warden registries.
-- Everyone: use canonical IDs; propose data changes before coupling portals; preserve theme; do not build the complete shared UniversityDataContext yet.
+Integration baseline `a97adbd` on `arnav-changes`. Submit reviewed changes to `develop` and promote to `main` only after team review and integration verification. Exclude generated dist and node_modules.
 
 ## Verification commands
 
 ```sh
 npm run lint
 npm run build
-npm run test:foundation
+npm test
+git diff --check
 ```
 
-Browser checklist: each demo auto-fill/login and canonical profile; invalid password; wrong-role URL; unauthenticated deep link; reload; logout; legacy dynamic/nested links with query/fragment; role-specific Sidebar/Topbar; light/dark/system; desktop collapse and mobile drawer. Tests validate credential/session behavior, password exclusion, malformed storage and attempted profile privilege escalation. See `docs/PHASE_1_VERIFICATION.md` for actual results and remaining limitations.
-
-## Phase 2 supersedes proposed shared interfaces
-UniversityDataProvider and useUniversityData are implemented. See SHARED_DATA_API.md for exact implemented signatures and STUDENT_DATA_MIGRATION.md for mandatory cutover gates. Existing Phase 1 proposed names are historical proposals, not exports. Arnav owns service/migration integration; Tanvi replaces legacy readers/writers; Rajat and Pranav use role-scoped shared APIs. No business UI is added.
+The default Node suite covers authentication, shared service contracts, seed reconciliation, isolated migration and Rajat's Faculty utilities. For browser verification exercise demo login, guards, role-specific bells and badges, profile save and reload, legacy links, each cross-role workflow, theme switching and mobile navigation. Use disposable storage for tests. Historical phase reports apply only to their own baselines.

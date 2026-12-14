@@ -22,16 +22,7 @@ export default function Dashboard() {
   const api = useUniversityData();
   const navigate = useNavigate();
 
-  // Load students data from localStorage or fallback
-  const [studentsList] = React.useState(() => {
-    try {
-      const saved = localStorage.getItem('uv_students_data');
-      if (saved) return JSON.parse(saved);
-    } catch (e) {}
-    return [];
-  });
-
-  const currentStudent = studentsList.find(s => s.id === (user?.id || 'STU001')) || { cgpa: 9.2 };
+  const currentStudent = api.getStudents?.().find(s => s.id === user?.id);
 
   // Only Semester 6 merges live daily attendance; other semesters use baseline data only.
   const isSemester6 = currentStudent?.semester === undefined || Number(currentStudent.semester) === 6;
@@ -93,7 +84,7 @@ export default function Dashboard() {
       {/* 1. Page Header */}
       <div className="dashboard-header-card">
         <div>
-          <h1 className="dashboard-greeting">Good Morning, {user?.name || 'Aryan'} 👋</h1>
+          <h1 className="dashboard-greeting">Good Morning, {currentStudent?.name || user?.name || 'Student'} 👋</h1>
           <p className="dashboard-subtitle">Here’s your university overview for today.</p>
         </div>
         <div className="header-meta-badge">
@@ -138,7 +129,7 @@ export default function Dashboard() {
         <div className="dash-summary-card">
           <div>
             <span className="dash-summary-lbl">Current CGPA</span>
-            <div className="dash-summary-val" style={{ color: '#D71920' }}>{currentStudent.cgpa}</div>
+            <div className="dash-summary-val" style={{ color: '#D71920' }}>{currentStudent?.cgpa ?? '—'}</div>
             <div className="dash-summary-sub" style={{ color: '#D71920' }}>Top 5% in Department</div>
           </div>
           <button onClick={() => navigate('/profile')} className="dash-summary-btn">

@@ -1,21 +1,14 @@
-import { DATA_KEY, initialize, readJSON, saveJSON } from './storage.js';
+import { consistentRoom, maintenance, refreshStatus, resolveRoom, unique, updateProfile } from './studentRecords.js';
+import { DATA_KEY, FLAGS_KEY, initialize, readJSON, readShared, saveJSON } from './storage.js';
 export const classIdFor = s => `${s.department}:${s.semester}:${s.section}`;
 export const requireValue = (condition, message) => { if (!condition) throw new Error(message); };
 export const recipientNotifications = (items, id) => items.filter(n => n.recipientId === id);
 const copy = value => structuredClone(value);
 const now = () => new Date().toISOString();
 export function createUniversityService({ storage, getUser, seeds, onChange = () => {} }) {
-  const collections = ['attendance','assignments','submissions','notes','gatePasses','complaints','announcements','notifications'];
-  const seed = { students: seeds.students, rooms: seeds.rooms, blocks: seeds.blocks, ...Object.fromEntries(collections.map(k => [k, []])) };
-  const existingNotifications = readJSON(storage, 'uv_notifications', []);
-  seed.notifications = Array.isArray(existingNotifications) ? existingNotifications.map(n=>({...n,recipientId:n.recipientId || 'STU001'})) : [];
-  initialize(storage, seed);
-  const state = () => {
-    const d = readJSON(storage, DATA_KEY)?.data;
-    requireValue(d && [...collections,'students','rooms','blocks'].every(k => Array.isArray(d[k])), 'Invalid shared data; restore manually.');
-    return d;
-  };
-  const user = () => { const u = getUser(); requireValue(u && ['student','faculty','warden'].includes(u.role), 'Sign in first.'); return u; };
+  initialize(storage, seeds);
+  const state = () => readShared(storage).data;
+  const user = () => { const u = getUser(); requireValue(u?.id && u.isLoggedIn !== false && ['student','faculty','warden'].includes(u.role), 'Sign in first.'); return u; };
   const role = value => requireValue(user().role === value, `Requires ${value} role.`);
   const find = (d,k,id) => { const item = d[k].find(x => x.id === id); requireValue(item, `Unknown ${k} reference.`); return item; };
   const facultyScope = (d, data) => {
@@ -26,7 +19,8 @@ export function createUniversityService({ storage, getUser, seeds, onChange = ()
   const hostelScope = id => { role('warden'); requireValue(user().id === 'WAR001' && id === 'alpha', 'Hostel outside warden scope.'); };
   const ownStudent = id => { role('student'); requireValue(user().id === id, 'Student ownership required.'); };
   const resident = (d,id) => {
-    const s = find(d,'students',id); const room = d.rooms.find(x => x.id === s.roomId || x.roomNumber === s.hostelRoom);
+    const s = unique(d.students, 'id', id);
+    const room = s && resolveRoom(d, s);
     requireValue(room, 'Unresolved room allocation; reconcile before use.'); return { s, room };
   };
   const notify = (d, recipients, event, record) => {
@@ -34,17 +28,37 @@ export function createUniversityService({ storage, getUser, seeds, onChange = ()
   };
   const mutate = (workflow, fn) => {
     try {
-      user(); requireValue(!workflow || readJSON(storage,'uv_shared_cutover',{})[workflow] === true, `Workflow ${workflow} awaits coordinated Student cutover.`);
-      const d = copy(state()); const result = fn(d);
-      saveJSON(storage,DATA_KEY,{version:2,data:d}); onChange();
+      user(); requireValue(!workflow || readJSON(storage,FLAGS_KEY,{})[workflow] === true, `Workflow ${workflow} awaits coordinated Student cutover.`);
+      const envelope = readShared(storage);
+      const result = fn(envelope.data);
+      saveJSON(storage, DATA_KEY, envelope); onChange();
       return {success:true,data:copy(result ?? null)};
     } catch(e) { return {success:false,error:e.message}; }
   };
   const list = fn => { try { user(); return copy(fn(state())); } catch { return []; } };
   const add = (d,k,data) => { const record = {...data,id:crypto.randomUUID(),createdAt:now(),updatedAt:now()}; d[k].push(record); return record; };
-  const audience = (d,a) => a.audience === 'all' ? [...d.students.map(s=>s.id),'FAC001','WAR001'] : a.audience === 'student' ? d.students.map(s=>s.id) : a.audience === 'faculty' ? ['FAC001'] : ['WAR001'];
+  const audience = (d, announcement) => {
+    switch (announcement.audience) {
+      case 'all': return [...d.students.map(s => s.id), 'FAC001', 'WAR001'];
+      case 'student': return d.students.map(s => s.id);
+      case 'faculty': return ['FAC001'];
+      case 'warden': return ['WAR001'];
+      default: return [];
+    }
+  };
   const api = {
-    getStudents: () => list(d => user().role === 'student' ? d.students.filter(s=>s.id===user().id) : user().role==='faculty' ? d.students.filter(s=>s.department==='Computer Science' && Number(s.semester)===6) : d.students.filter(s=>d.rooms.some(r=>r.blockId==='alpha' && (r.id===s.roomId || r.roomNumber===s.hostelRoom)))),
+    getStudents: () => list(d => {
+      const { role, id } = user();
+      if (role === 'student') return d.students.filter(s => s.id === id);
+      if (role === 'faculty') return d.students.filter(s => s.department === 'Computer Science' && Number(s.semester) === 6);
+      return d.students.filter(s => resolveRoom(d, s)?.blockId === 'alpha');
+    }),
+    updateStudentProfile: changes => mutate(null, d => {
+      role('student');
+      const student = unique(d.students, 'id', user().id);
+      requireValue(student, 'Unknown or ambiguous student.');
+      return updateProfile(student, changes);
+    }),
     getFacultyClasses: () => list(d => {role('faculty'); return [...new Set(d.students.filter(s=>s.department==='Computer Science' && Number(s.semester)===6).map(classIdFor))];}),
     getFacultySubjects: () => list(() => {role('faculty'); return seeds.subjects.filter(s=>s.faculty==='Dr. Priya Nair');}),
     getClassStudents: classId => api.getStudents().filter(s=>classIdFor(s)===classId),
@@ -68,14 +82,44 @@ export function createUniversityService({ storage, getUser, seeds, onChange = ()
     getHostelBlocks: () => list(d=>user().role==='warden'?d.blocks.filter(b=>b.id==='alpha'):user().role==='student'?d.blocks.filter(b=>b.id===resident(d,user().id).room.blockId):[]),
     getRooms: () => list(d=>user().role==='warden'?d.rooms.filter(r=>r.blockId==='alpha'):user().role==='student'?[resident(d,user().id).room]:[]),
     getResidents: () => api.getStudents(),
-    allocateRoom: (studentId,roomId) => mutate('rooms',d=>{const target=find(d,'rooms',roomId);hostelScope(target.blockId);const {s,room}=resident(d,studentId);hostelScope(room.blockId);requireValue(target.id!==room.id,'Already allocated.');requireValue(target.occupiedBeds<target.capacity,'Room is full.');requireValue(room.occupiedBeds>0,'Inconsistent existing occupancy.');requireValue(d.students.filter(x=>x.roomId===room.id||x.hostelRoom===room.roomNumber).length<=room.occupiedBeds,'Inconsistent room allocation.');room.occupiedBeds--;target.occupiedBeds++;s.roomId=target.id;s.hostelRoom=target.roomNumber;return s;}),
+    allocateRoom: (studentId, roomId) => mutate('rooms', d => {
+      const target = resolveRoom(d, { roomId });
+      requireValue(target, 'Unknown or ambiguous target room.');
+      hostelScope(target.blockId);
+      const { s, room } = resident(d, studentId);
+      hostelScope(room.blockId);
+      requireValue(target !== room, 'Already allocated.');
+      requireValue(!maintenance(target), 'Room is under maintenance.');
+      requireValue(consistentRoom(d, room) && consistentRoom(d, target), 'Inconsistent room occupancy.');
+      requireValue(target.occupiedBeds < target.capacity, 'Room is full.');
+      room.occupiedBeds--;
+      target.occupiedBeds++;
+      s.roomId = target.id;
+      s.hostelRoom = target.roomNumber;
+      refreshStatus(room);
+      refreshStatus(target);
+      return s;
+    }),
     getStudentGatePasses: id => list(d=>{ownStudent(id);return d.gatePasses.filter(x=>x.studentId===id);}),
-    getPendingGatePasses: () => list(d=>{hostelScope('alpha');return d.gatePasses.filter(x=>x.hostelId==='alpha'&&x.status==='pending');}),
+    getHostelGatePasses: () => list(d => {
+      hostelScope('alpha');
+      return d.gatePasses.filter(pass => pass.hostelId === 'alpha');
+    }),
+    getPendingGatePasses: () => api.getHostelGatePasses().filter(pass => pass.status === 'pending'),
     getStudentComplaints: id => list(d=>{ownStudent(id);return d.complaints.filter(x=>x.studentId===id);}),
     getHostelComplaints: () => list(d=>{hostelScope('alpha');return d.complaints.filter(x=>x.hostelId==='alpha');}),
-    getAnnouncements: () => list(d=>d.announcements.filter(a=>audience(d,a).includes(user().id))),
+    getAnnouncements: () => list(d => {
+      const { id } = user();
+      return d.announcements.filter(a => a.authorId === id || audience(d, a).includes(id));
+    }),
     getNotifications: () => list(d=>recipientNotifications(d.notifications,user().id)),
-    changeNotifications: (operation,id) => {try{const d=copy(state());const uid=user().id;d.notifications=d.notifications.filter(n=>!(operation==='clear'&&n.recipientId===uid));for(const n of d.notifications)if(n.recipientId===uid&&(operation==='all'||n.id===id))n.isRead=true;saveJSON(storage,DATA_KEY,{version:2,data:d});onChange();return {success:true,data:null};}catch(e){return {success:false,error:e.message};}},
+    changeNotifications: (operation, id) => mutate(null, d => {
+      const uid = user().id;
+      if (operation === 'clear') d.notifications = d.notifications.filter(n => n.recipientId !== uid);
+      for (const n of d.notifications) {
+        if (n.recipientId === uid && (operation === 'all' || n.id === id)) n.isRead = true;
+      }
+    }),
     addNotification: data => mutate(null,d=>add(d,'notifications',{title:String(data.title||'Notification'),message:String(data.message||''),recipientId:user().id,isRead:false,timestamp:now()})),
   };
   for(const [singular,key] of [['Assignment','assignments'],['Note','notes'],['Announcement','announcements']]){
