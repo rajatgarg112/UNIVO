@@ -202,8 +202,8 @@ export default function FacultyAnnouncements() {
         <div className="faculty-alert faculty-alert-warning" role="status">
           <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
-            <strong>Integration Pending:</strong> Announcement mutations are gated by{' '}
-            <code>uv_shared_cutover.announcements</code> until coordinated cutover is enabled by
+            <strong>Integration Pending:</strong> Announcement writes are gated by{' '}
+            <code>uv_shared_cutover.announcements</code> until workflow activation is completed by
             Arnav. Publishing, editing, or deleting will report the gate error without bypassing
             shared storage.
           </div>
@@ -417,8 +417,10 @@ export default function FacultyAnnouncements() {
               <span className="faculty-modal-error">{formErrors.audience}</span>
             ) : (
               <span className="faculty-modal-hint">
-                Note: The shared feed shows announcements whose audience includes your role (
-                <code>all</code> or <code>faculty</code>).
+                You can always see your own authored announcements regardless of audience. The
+                selected audience (<code>all</code>, <code>student</code>, <code>faculty</code>, or{' '}
+                <code>warden</code>) controls who else can view and receive notifications for this
+                announcement.
               </span>
             )}
           </div>

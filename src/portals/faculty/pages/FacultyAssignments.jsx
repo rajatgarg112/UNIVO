@@ -248,10 +248,10 @@ export default function FacultyAssignments() {
         <div className="faculty-alert faculty-alert-warning" role="status">
           <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
-            <strong>Integration Pending:</strong> Assignment mutations are gated by{' '}
-            <code>uv_shared_cutover.assignments</code> until Tanvi migrates Student Assignments and
-            Arnav enables cutover. Creating, editing, or deleting will report the cutover gate
-            error without modifying separate storage.
+            <strong>Integration Pending:</strong> Assignment writes are gated by{' '}
+            <code>uv_shared_cutover.assignments</code> until workflow activation review is
+            completed by Arnav. Creating, editing, or deleting will report the cutover gate error
+            without modifying separate storage.
           </div>
         </div>
       )}
