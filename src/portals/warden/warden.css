@@ -1,0 +1,1128 @@
+/* ==========================================================================
+   Warden Portal — Scoped Styles (Dark & Light Theme Support)
+   ========================================================================== */
+
+.warden-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  max-width: 1320px;
+  margin: 0 auto;
+}
+
+/* ── Page Header ── */
+.warden-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body.light-theme .warden-page-header {
+  border-bottom-color: #e2e8f0;
+}
+
+.warden-header-left {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+
+.warden-header-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: rgba(215, 25, 32, 0.12);
+  border: 1px solid rgba(215, 25, 32, 0.28);
+  color: #E8333A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.warden-header-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.warden-page-title {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.4px;
+  color: #f8fafc;
+  margin: 0;
+}
+
+body.light-theme .warden-page-title {
+  color: #0B1220;
+}
+
+.warden-page-subtitle {
+  font-size: 14px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+body.light-theme .warden-page-subtitle {
+  color: #64748b;
+}
+
+.warden-header-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ── Surface Cards ── */
+.warden-card {
+  background: #0B1220;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+body.light-theme .warden-card {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+
+.warden-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-bottom: 16px;
+  margin-bottom: 18px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+body.light-theme .warden-card-header {
+  border-bottom-color: #e2e8f0;
+}
+
+.warden-card-title {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+body.light-theme .warden-card-title {
+  color: #0B1220;
+}
+
+.warden-card-subtitle {
+  font-size: 13px;
+  color: #94a3b8;
+  margin: 4px 0 0;
+}
+
+body.light-theme .warden-card-subtitle {
+  color: #64748b;
+}
+
+/* ── Stat Cards Grid ── */
+.warden-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.warden-stat-card {
+  background: #0B1220;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.18s ease, border-color 0.18s ease;
+}
+
+.warden-stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: rgba(215, 25, 32, 0.55);
+}
+
+.warden-stat-card.tone-success::before {
+  background: rgba(16, 185, 129, 0.7);
+}
+
+.warden-stat-card.tone-warning::before {
+  background: rgba(245, 158, 11, 0.75);
+}
+
+.warden-stat-card.tone-info::before {
+  background: rgba(6, 182, 212, 0.75);
+}
+
+.warden-stat-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(215, 25, 32, 0.3);
+}
+
+body.light-theme .warden-stat-card {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+
+.warden-stat-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.warden-stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+body.light-theme .warden-stat-label {
+  color: #64748b;
+}
+
+.warden-stat-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(215, 25, 32, 0.12);
+  color: #E8333A;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.warden-stat-card.tone-success .warden-stat-icon {
+  background: rgba(16, 185, 129, 0.14);
+  color: #10b981;
+}
+
+.warden-stat-card.tone-warning .warden-stat-icon {
+  background: rgba(245, 158, 11, 0.14);
+  color: #f59e0b;
+}
+
+.warden-stat-card.tone-info .warden-stat-icon {
+  background: rgba(6, 182, 212, 0.14);
+  color: #06b6d4;
+}
+
+.warden-stat-value {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #f8fafc;
+  margin: 0;
+}
+
+body.light-theme .warden-stat-value {
+  color: #0B1220;
+}
+
+.warden-stat-desc {
+  font-size: 12.5px;
+  color: #94a3b8;
+  margin: 0;
+}
+
+body.light-theme .warden-stat-desc {
+  color: #64748b;
+}
+
+/* ── Profile Page Layout ── */
+.warden-profile-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+  background: linear-gradient(135deg, rgba(215, 25, 32, 0.12) 0%, rgba(11, 18, 32, 0.96) 60%);
+  border: 1px solid rgba(215, 25, 32, 0.25);
+  border-radius: 18px;
+  padding: 26px;
+}
+
+body.light-theme .warden-profile-hero {
+  background: linear-gradient(135deg, rgba(215, 25, 32, 0.08) 0%, #ffffff 55%);
+  border-color: #e2e8f0;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+}
+
+.warden-profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-width: 0;
+}
+
+.warden-avatar-lg {
+  width: 78px;
+  height: 78px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #D71920, #991b1b);
+  color: #ffffff;
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 10px 24px rgba(215, 25, 32, 0.3);
+  overflow: hidden;
+}
+
+.warden-avatar-lg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.warden-profile-name {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0 0 6px;
+}
+
+body.light-theme .warden-profile-name {
+  color: #0B1220;
+}
+
+.warden-profile-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.warden-profile-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 20px;
+}
+
+.warden-detail-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.warden-detail-item {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+body.light-theme .warden-detail-item {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.warden-detail-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+body.light-theme .warden-detail-label {
+  color: #64748b;
+}
+
+.warden-detail-value {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: #f8fafc;
+  word-break: break-word;
+}
+
+body.light-theme .warden-detail-value {
+  color: #0B1220;
+}
+
+.warden-scope-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.warden-scope-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 13.5px;
+  color: #cbd5e1;
+}
+
+body.light-theme .warden-scope-row {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #334155;
+}
+
+.warden-readonly-note {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(215, 25, 32, 0.08);
+  border: 1px solid rgba(215, 25, 32, 0.22);
+  color: #cbd5e1;
+  font-size: 13px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+body.light-theme .warden-readonly-note {
+  background: rgba(215, 25, 32, 0.06);
+  color: #334155;
+}
+
+.warden-readonly-note svg {
+  color: #E8333A;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* ── Hostel Overview Layout ── */
+.warden-overview-grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 20px;
+}
+
+.warden-block-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.warden-subheading {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #94a3b8;
+  margin: 0 0 10px;
+}
+
+body.light-theme .warden-subheading {
+  color: #64748b;
+}
+
+.warden-tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.warden-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 500;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  color: #e2e8f0;
+}
+
+body.light-theme .warden-tag {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+.warden-rules-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.warden-rules-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  color: #cbd5e1;
+}
+
+body.light-theme .warden-rules-list li {
+  color: #475569;
+}
+
+.warden-rules-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #D71920;
+  flex-shrink: 0;
+}
+
+/* ── Occupancy Panel ── */
+.warden-occupancy-box {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  margin-bottom: 16px;
+}
+
+body.light-theme .warden-occupancy-box {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.warden-ring-frame {
+  padding: 6px;
+  border-radius: 50%;
+  background: #070B14;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+body.light-theme .warden-ring-frame {
+  background: #0B1220;
+  border-color: #cbd5e1;
+}
+
+.warden-occupancy-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.warden-occupancy-headline {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+body.light-theme .warden-occupancy-headline {
+  color: #0B1220;
+}
+
+.warden-occupancy-sub {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+body.light-theme .warden-occupancy-sub {
+  color: #64748b;
+}
+
+.warden-status-breakdown {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.warden-mini-metric {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+body.light-theme .warden-mini-metric {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.warden-mini-metric-val {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+body.light-theme .warden-mini-metric-val {
+  color: #0B1220;
+}
+
+/* ── Room & Resident Grids ── */
+.warden-rooms-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.warden-room-item {
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+body.light-theme .warden-room-item {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.warden-room-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.warden-room-num {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+body.light-theme .warden-room-num {
+  color: #0B1220;
+}
+
+.warden-room-meta {
+  font-size: 12.5px;
+  color: #94a3b8;
+}
+
+body.light-theme .warden-room-meta {
+  color: #64748b;
+}
+
+.warden-room-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 12.5px;
+  color: #cbd5e1;
+}
+
+body.light-theme .warden-room-footer {
+  border-top-color: #e2e8f0;
+  color: #334155;
+}
+
+.warden-residents-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.warden-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.warden-table th {
+  text-align: left;
+  padding: 10px 12px;
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+  color: #94a3b8;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.warden-table td {
+  padding: 12px;
+  color: #e2e8f0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+body.light-theme .warden-table th {
+  color: #64748b;
+  border-bottom-color: #e2e8f0;
+}
+
+body.light-theme .warden-table td {
+  color: #0B1220;
+  border-bottom-color: #f1f5f9;
+}
+
+/* ── State Notice (Loading / Error / Empty) ── */
+.warden-state-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(255, 255, 255, 0.14);
+}
+
+body.light-theme .warden-state-notice {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.warden-state-notice.variant-error {
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.warden-state-notice.variant-loading {
+  border-style: solid;
+  border-color: rgba(215, 25, 32, 0.25);
+}
+
+.warden-state-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(148, 163, 184, 0.12);
+  color: #94a3b8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.warden-state-notice.variant-error .warden-state-icon {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+.warden-state-notice.variant-loading .warden-state-icon {
+  background: rgba(215, 25, 32, 0.12);
+  color: #E8333A;
+}
+
+.warden-spin {
+  animation: spin 1s linear infinite;
+}
+
+/* ── Filter Bar & Interactive Controls ── */
+.warden-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.warden-filters-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.warden-search-box {
+  position: relative;
+  flex: 1;
+  min-width: 210px;
+  max-width: 320px;
+}
+
+.warden-search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  pointer-events: none;
+  display: flex;
+}
+
+.warden-input,
+.warden-select {
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f8fafc;
+  font-size: 13.5px;
+  padding: 0 12px;
+  transition: border-color 0.2s ease, background-color 0.2s ease;
+}
+
+.warden-input {
+  width: 100%;
+  padding-left: 36px;
+  padding-right: 32px;
+}
+
+.warden-input::placeholder {
+  color: #64748b;
+}
+
+.warden-input:focus,
+.warden-select:focus {
+  border-color: #D71920;
+}
+
+.warden-select option {
+  background: #0B1220;
+  color: #f8fafc;
+}
+
+body.light-theme .warden-input,
+body.light-theme .warden-select {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0B1220;
+}
+
+body.light-theme .warden-select option {
+  background: #ffffff;
+  color: #0B1220;
+}
+
+.warden-search-clear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+  padding: 4px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.warden-search-clear:hover {
+  color: #E8333A;
+}
+
+.warden-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  color: #e2e8f0;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+
+.warden-btn:hover {
+  border-color: rgba(215, 25, 32, 0.45);
+  background: rgba(215, 25, 32, 0.12);
+  color: #ffffff;
+}
+
+.warden-btn-primary {
+  background: #D71920;
+  border-color: #D71920;
+  color: #ffffff;
+}
+
+.warden-btn-primary:hover {
+  background: #E8333A;
+  border-color: #E8333A;
+}
+
+body.light-theme .warden-btn {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+body.light-theme .warden-btn:hover {
+  background: rgba(215, 25, 32, 0.08);
+  border-color: rgba(215, 25, 32, 0.4);
+  color: #D71920;
+}
+
+body.light-theme .warden-btn-primary {
+  background: #D71920;
+  border-color: #D71920;
+  color: #ffffff;
+}
+
+.warden-view-toggle {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  gap: 4px;
+}
+
+body.light-theme .warden-view-toggle {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+
+.warden-view-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 7px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #94a3b8;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.warden-view-btn.active {
+  background: #D71920;
+  color: #ffffff;
+}
+
+body.light-theme .warden-view-btn {
+  color: #64748b;
+}
+
+body.light-theme .warden-view-btn.active {
+  color: #ffffff;
+}
+
+/* ── Clickable Table Rows & Room Cards ── */
+.warden-table-row-clickable {
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+
+.warden-table-row-clickable:hover {
+  background: rgba(215, 25, 32, 0.08);
+}
+
+body.light-theme .warden-table-row-clickable:hover {
+  background: #f8fafc;
+}
+
+.warden-room-item-clickable {
+  cursor: pointer;
+  transition: transform 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.warden-room-item-clickable:hover {
+  transform: translateY(-2px);
+  border-color: rgba(215, 25, 32, 0.4);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+body.light-theme .warden-room-item-clickable:hover {
+  background: #ffffff;
+  border-color: rgba(215, 25, 32, 0.45);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.06);
+}
+
+.warden-room-item-clickable:focus-visible {
+  outline: 2px solid #D71920;
+  outline-offset: 2px;
+}
+
+.warden-inline-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #E8333A;
+}
+
+.warden-state-actions {
+  margin-top: 12px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ── Room Details Modal Body ── */
+.warden-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.warden-modal-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body.light-theme .warden-modal-hero {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.warden-modal-room-title {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0;
+}
+
+body.light-theme .warden-modal-room-title {
+  color: #0B1220;
+}
+
+.warden-modal-room-sub {
+  font-size: 13px;
+  color: #94a3b8;
+  margin: 4px 0 0;
+}
+
+body.light-theme .warden-modal-room-sub {
+  color: #64748b;
+}
+
+.warden-modal-specs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+@media (max-width: 680px) {
+  .warden-modal-specs {
+    grid-template-columns: 1fr;
+  }
+
+  .warden-search-box {
+    max-width: 100%;
+  }
+}
+
+.warden-state-title {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0 0 4px;
+}
+
+body.light-theme .warden-state-title {
+  color: #0B1220;
+}
+
+.warden-state-desc {
+  font-size: 13.5px;
+  color: #94a3b8;
+  margin: 0;
+  line-height: 1.5;
+}
+
+body.light-theme .warden-state-desc {
+  color: #64748b;
+}
+
+/* ── Responsive Breakpoints ── */
+@media (max-width: 1120px) {
+  .warden-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .warden-profile-grid,
+  .warden-overview-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .warden-rooms-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 680px) {
+  .warden-stats-grid,
+  .warden-detail-list,
+  .warden-block-meta-grid,
+  .warden-rooms-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .warden-profile-hero {
+    padding: 20px;
+  }
+
+  .warden-profile-identity {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .warden-occupancy-box {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .warden-status-breakdown {
+    grid-template-columns: 1fr;
+  }
+}
