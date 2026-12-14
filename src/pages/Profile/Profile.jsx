@@ -263,8 +263,8 @@ export default function Profile() {
                 </ContactItem>
               )}
 
-              {currentStudent.hostelRoom && (
-                <ContactItem icon={Home} color="#D71920" label="Hostel Accommodation" value={`Room ${currentStudent.hostelRoom}`} />
+              {((!api?.error && api?.getRooms?.()[0]?.roomNumber) || currentStudent.hostelRoom) && (
+                <ContactItem icon={Home} color="#D71920" label="Hostel Accommodation" value={`Room ${(!api?.error && api?.getRooms?.()[0]?.roomNumber) || currentStudent.hostelRoom}`} />
               )}
 
               <div className="contact-item-row contact-bio-box">
