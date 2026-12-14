@@ -217,9 +217,9 @@ export default function FacultyAttendance() {
           <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
             <strong>Integration Pending:</strong> Shared attendance writes are currently gated by{' '}
-            <code>uv_shared_cutover.attendance</code> until coordinated Student Attendance cutover
-            is completed by Tanvi and Arnav. Form validation works, and submissions will report the
-            gate error without falsely saving.
+            <code>uv_shared_cutover.attendance</code> until workflow activation review is completed
+            by Arnav. Form validation works, and submissions will report the gate error without
+            falsely saving.
           </div>
         </div>
       )}

@@ -195,10 +195,9 @@ export default function FacultyNotes() {
         <div className="faculty-alert faculty-alert-warning" role="status">
           <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
-            <strong>Integration Pending:</strong> Shared notes mutations are gated by{' '}
-            <code>uv_shared_cutover.notes</code> until Tanvi replaces legacy{' '}
-            <code>uv_notes_hub_v2</code> readers/writers and Arnav enables cutover. Creating,
-            editing, or deleting will report the cutover gate error honestly.
+            <strong>Integration Pending:</strong> Shared notes writes are gated by{' '}
+            <code>uv_shared_cutover.notes</code> until workflow activation review is completed by
+            Arnav. Creating, editing, or deleting will report the cutover gate error honestly.
           </div>
         </div>
       )}

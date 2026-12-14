@@ -302,8 +302,8 @@ export default function FacultyDashboard() {
               <CheckSquare size={32} className="faculty-state-icon" />
               <div className="faculty-state-title">No shared daily attendance recorded yet</div>
               <p className="faculty-state-desc">
-                Shared attendance records are currently empty and await coordinated Student cutover.
-                Real counts will appear here once attendance sessions are recorded.
+                Shared attendance records are currently empty and await workflow activation. Real
+                counts will appear here once attendance sessions are recorded.
               </p>
             </div>
           ) : (

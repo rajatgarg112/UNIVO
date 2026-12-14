@@ -237,9 +237,9 @@ export default function FacultySubmissions() {
           <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
             <strong>Integration Pending:</strong> Student submissions and faculty evaluations share
-            the <code>uv_shared_cutover.assignments</code> gate pending Tanvi&apos;s Student
-            Assignments cutover and Arnav&apos;s flag enablement. Evaluation writes will report the
-            cutover gate error honestly without fabricating results.
+            the <code>uv_shared_cutover.assignments</code> gate pending workflow activation review
+            by Arnav. Evaluation writes will report the cutover gate error honestly without
+            fabricating results.
           </div>
         </div>
       )}
