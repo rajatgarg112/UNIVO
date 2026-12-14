@@ -9,7 +9,10 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "test:foundation": "node --test tests/*.test.js",
-    "test": "node --test tests/*.test.js src/portals/faculty/pages/*.test.js"
+    "test:node": "node --test tests/*.test.js src/portals/faculty/pages/*.test.js",
+    "test:react": "jest --runInBand",
+    "test": "npm run test:node && npm run test:react",
+    "test:coverage": "npm run test:react -- --coverage"
   },
   "dependencies": {
     "lucide-react": "^1.27.0",
@@ -18,9 +21,20 @@
     "react-router-dom": "^7.18.1"
   },
   "devDependencies": {
+    "@babel/core": "^7.29.19",
+    "@babel/plugin-transform-dynamic-import": "^7.29.17",
+    "@babel/plugin-transform-modules-commonjs": "^7.29.17",
+    "@babel/plugin-transform-react-jsx": "^7.29.17",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^6.0.3",
+    "babel-jest": "^30.5.2",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
     "oxlint": "^1.71.0",
     "vite": "^8.1.1"
   }
