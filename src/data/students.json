@@ -127,6 +127,7 @@
     "parentName": "Gurpreet Singh",
     "parentPhone": "+91 75432 10987",
     "hostelRoom": "B-105",
+    "roomId": "rm-beta-105",
     "skills": ["AutoCAD Civil 3D", "STAAD Pro", "Revit", "MS Project"],
     "certificates": ["AutoCAD Civil 3D Certified", "Construction Safety Certificate"],
     "achievements": ["State Level Bridge Model Competition - Runner Up"],

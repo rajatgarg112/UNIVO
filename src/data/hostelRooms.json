@@ -30,7 +30,7 @@
     "capacity": 2,
     "occupiedBeds": 2,
     "feePerSemester": 35000,
-    "status": "Available",
+    "status": "Occupied",
     "acType": "Non-AC",
     "washroomType": "Common",
     "facilities": [
@@ -230,7 +230,7 @@
     "capacity": 2,
     "occupiedBeds": 2,
     "feePerSemester": 35000,
-    "status": "Available",
+    "status": "Occupied",
     "acType": "Non-AC",
     "washroomType": "Common",
     "facilities": [
@@ -270,7 +270,7 @@
     "capacity": 2,
     "occupiedBeds": 2,
     "feePerSemester": 35000,
-    "status": "Available",
+    "status": "Occupied",
     "acType": "Non-AC",
     "washroomType": "Common",
     "facilities": [

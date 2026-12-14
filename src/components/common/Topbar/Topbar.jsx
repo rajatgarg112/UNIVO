@@ -21,7 +21,6 @@ import { useTheme } from '../../../context/ThemeContext';
 import { useUniversityData } from '../../../context/UniversityDataContext';
 
 // Import seed data for global search indexing
-import initialStudents from '../../../data/students.json';
 import initialLibrary from '../../../data/library.json';
 import initialClubs from '../../../data/clubs.json';
 import initialEvents from '../../../data/events.json';
@@ -63,6 +62,7 @@ const Topbar = ({ isCollapsed, onToggle }) => {
   const { unreadCount } = useNotifications();
   const { isDark, toggleTheme } = useTheme();
   const api = useUniversityData();
+  const profile = user?.role === 'student' ? api.getStudents?.()[0] ?? user : user;
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -116,7 +116,7 @@ const Topbar = ({ isCollapsed, onToggle }) => {
       return seedData || [];
     };
 
-    const students = getLocalOrSeed('uv_students_data', initialStudents);
+    const students = api.getStudents?.() ?? [];
     const assignments = getSafeStudentAssignments(api, user?.id);
     const notes = getSafeNotes(api);
 
@@ -314,10 +314,10 @@ const Topbar = ({ isCollapsed, onToggle }) => {
           <button
             className="topbar-notif-btn"
             title="Notifications"
-            onClick={() => navigate(user.role === 'student' ? '/student/notifications' : `/${user.role}/announcements`)}
+            onClick={() => navigate(`/${user.role}/notifications`)}
           >
             <Bell size={20} />
-            {user?.role === 'student' && unreadCount > 0 && (
+            {unreadCount > 0 && (
               <span className="topbar-notif-badge">
                 {unreadCount > 99 ? '99+' : unreadCount}
               </span>
@@ -330,18 +330,18 @@ const Topbar = ({ isCollapsed, onToggle }) => {
               className="topbar-avatar"
               onClick={() => setIsDropdownOpen(!isDropdownOpen)}
             >
-              {user?.avatar ? (
-                <img src={user.avatar} alt={user.name} />
+              {profile?.avatar ? (
+                <img src={profile.avatar} alt={profile.name} />
               ) : (
-                getInitials(user?.name || 'User')
+                getInitials(profile?.name || 'User')
               )}
             </div>
 
             {isDropdownOpen && (
               <div className="topbar-dropdown">
                 <div className="topbar-dropdown-header">
-                  <p className="topbar-dropdown-name">{user?.name || 'User'}</p>
-                  <p className="topbar-dropdown-email">{user?.email || ''}</p>
+                  <p className="topbar-dropdown-name">{profile?.name || 'User'}</p>
+                  <p className="topbar-dropdown-email">{profile?.email || ''}</p>
                 </div>
                 <div className="topbar-dropdown-divider" />
                 <Link
