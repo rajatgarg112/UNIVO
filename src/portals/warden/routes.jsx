@@ -1,5 +1,6 @@
 /* oxlint-disable react/only-export-components -- Lazy route registries export configuration, not refresh boundaries. */
 import React, { lazy } from 'react';
+
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Profile = lazy(() => import('./pages/Profile'));
 const HostelOverview = lazy(() => import('./pages/HostelOverview'));
