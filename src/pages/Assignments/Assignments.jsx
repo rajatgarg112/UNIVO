@@ -1,53 +1,47 @@
-import React, { useState, useEffect } from 'react';
-import { AlertCircle, Award, CheckCircle, Clock, Paperclip, Search, X } from 'lucide-react';
-import initialAssignmentsData from '../../data/assignments.json';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Award, CheckCircle, Clock, ExternalLink, Search, X } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { useUniversityData } from '../../context/UniversityDataContext';
+import Toast from '../../components/ui/Toast/Toast';
+import { getStudentAssignmentRecords } from './assignmentData';
 import './Assignments.css';
 
-const STORAGE_KEY = 'uv_assignments_local_v1';
+// Checks whether a submitted string is a valid link starting with http:// or https://.
+function isHttpUrl(url) {
+  return typeof url === 'string' && /^https?:\/\/.+/.test(url.trim());
+}
 
-// ─── HELPER COMPONENT 1: ASSIGNMENT CARD ──────────────────────────────────────
-function AssignmentCard({ assignment, onViewDetails, onStatusToggle }) {
+// Renders a single assignment card with status, marks, feedback preview, and actions.
+function AssignmentCard({ assignment, onViewDetails, onOpenSubmit }) {
   const {
-    id,
     title,
     subject,
-    subjectCode,
+    subjectId,
     faculty,
     dueDate,
     status,
-    grade,
     marks,
     totalMarks,
     description,
-    priority,
-    type
+    feedback,
   } = assignment;
 
-  const today = new Date().toISOString().split('T')[0];
-  const isLate = status === 'pending' && dueDate < today;
-
-  let priorityColor = '#10b981';
-  if (priority === 'high') priorityColor = '#ef4444';
-  if (priority === 'medium') priorityColor = '#f59e0b';
+  const hasMarks = marks !== null && marks !== undefined;
 
   return (
     <div className="assignment-item">
       {/* Subject and Status badges */}
       <div className="assignment-header-row">
         <span className="subject-badge">
-          {subject}&nbsp;
-          <span style={{ opacity: 0.7, fontSize: '10px' }}>({subjectCode})</span>
+          {subject}
+          {subjectId && subjectId !== subject && (
+            <span className="subject-badge-code"> ({subjectId})</span>
+          )}
         </span>
 
-        {isLate ? (
-          <span className="status-badge late status-late-badge">
-            <AlertCircle size={11} /> LATE
-          </span>
-        ) : (
-          <span className={`status-badge ${status}`}>
-            {status.toUpperCase()}
-          </span>
-        )}
+        <span className={`status-badge ${status}`}>
+          {status.toUpperCase()}
+        </span>
       </div>
 
       {/* Assignment Title */}
@@ -60,40 +54,42 @@ function AssignmentCard({ assignment, onViewDetails, onStatusToggle }) {
           display: '-webkit-box',
           WebkitLineClamp: 2,
           WebkitBoxOrient: 'vertical',
-          overflow: 'hidden'
+          overflow: 'hidden',
         }}
       >
         {description}
       </p>
 
+      {/* Faculty Feedback Preview when graded */}
+      {status === 'graded' && feedback && (
+        <div className="assignment-feedback-preview">
+          <span className="assignment-feedback-lbl">Feedback:</span> {feedback}
+        </div>
+      )}
+
       {/* Footer details and action buttons */}
       <div className="assignment-footer-row">
         <div className="assignment-meta-left">
-          <span>Faculty: <strong className="meta-strong-text">{faculty}</strong></span>
+          <span>
+            Faculty: <strong className="meta-strong-text">{faculty || 'Faculty'}</strong>
+          </span>
           <span>•</span>
           <span>
-            Due:{' '}
-            <strong
-              className="meta-due-text"
-              style={{ color: isLate ? '#ef4444' : '#D71920' }}
-            >
-              {dueDate}
-            </strong>
-          </span>
-          <span>•</span>
-          <span style={{ textTransform: 'capitalize' }}>
-            Type: <strong className="meta-strong-text">{type}</strong>
-          </span>
-          <span>•</span>
-          <span style={{ textTransform: 'capitalize' }}>
-            Priority: <strong style={{ color: priorityColor }}>{priority}</strong>
+            Due: <strong className="meta-due-text">{dueDate || '—'}</strong>
           </span>
 
-          {marks !== null && marks !== undefined && (
+          {hasMarks ? (
             <>
               <span>•</span>
               <span>
-                Score: <strong className="meta-marks-text">{marks} / {totalMarks || 100}</strong>
+                Score: <strong className="meta-marks-text">{marks} / {totalMarks}</strong>
+              </span>
+            </>
+          ) : (
+            <>
+              <span>•</span>
+              <span>
+                Max Marks: <strong className="meta-strong-text">{totalMarks}</strong>
               </span>
             </>
           )}
@@ -101,39 +97,61 @@ function AssignmentCard({ assignment, onViewDetails, onStatusToggle }) {
 
         <div className="card-actions-group">
           <button
+            type="button"
             className="btn-view-details"
             onClick={() => onViewDetails(assignment)}
           >
             View Details
           </button>
 
-          <button
-            onClick={() => onStatusToggle(id, status, assignment)}
-            className={`btn-toggle-status ${status}-btn`}
-            disabled={status === 'graded'}
-            style={{ cursor: status === 'graded' ? 'not-allowed' : 'pointer' }}
-          >
-            {status === 'pending' && isLate && <><AlertCircle size={14} /> Submit Late</>}
-            {status === 'pending' && !isLate && <><CheckCircle size={14} /> Submit Work</>}
-            {status === 'submitted' && <><Clock size={14} /> Unsubmit</>}
-            {status === 'graded' && <><Award size={14} /> Graded ({grade || 'A'})</>}
-          </button>
+          {status === 'pending' && (
+            <button
+              type="button"
+              onClick={() => onOpenSubmit(assignment)}
+              className="btn-toggle-status pending-btn"
+            >
+              <CheckCircle size={14} /> Submit Work
+            </button>
+          )}
+
+          {status === 'submitted' && (
+            <button
+              type="button"
+              disabled
+              className="btn-toggle-status submitted-btn"
+            >
+              <CheckCircle size={14} /> Submitted
+            </button>
+          )}
+
+          {status === 'graded' && (
+            <button
+              type="button"
+              disabled
+              className="btn-toggle-status graded-btn"
+            >
+              <Award size={14} /> Graded ({marks ?? 0} / {totalMarks})
+            </button>
+          )}
+
+          {status === 'closed' && (
+            <button
+              type="button"
+              disabled
+              className="btn-toggle-status closed-btn"
+            >
+              <Clock size={14} /> Closed
+            </button>
+          )}
         </div>
       </div>
     </div>
   );
 }
 
-// ─── HELPER COMPONENT 2: ASSIGNMENT DETAILS MODAL ────────────────────────────
+// Renders the modal showing full assignment details, submission link, marks, and feedback.
 function AssignmentDetailsModal({ assignment, onClose }) {
   if (!assignment) return null;
-
-  let priorityClass = 'modal-priority-low';
-  if (assignment.priority === 'high') priorityClass = 'modal-priority-high';
-  if (assignment.priority === 'medium') priorityClass = 'modal-priority-medium';
-
-  const instructionsText = assignment.instructions ||
-    'No specific instructions provided. Follow standard submission guidelines.';
 
   return (
     <div className="modal-overlay">
@@ -143,14 +161,19 @@ function AssignmentDetailsModal({ assignment, onClose }) {
           <div>
             <span className="subject-badge modal-subject-tag">
               {assignment.subject}
-              {assignment.subjectCode && (
-                <span className="modal-subject-code"> ({assignment.subjectCode})</span>
+              {assignment.subjectId && assignment.subjectId !== assignment.subject && (
+                <span className="modal-subject-code"> ({assignment.subjectId})</span>
               )}
             </span>
             <h3 className="modal-title">{assignment.title}</h3>
           </div>
 
-          <button className="modal-close-btn" onClick={onClose} aria-label="Close details">
+          <button
+            type="button"
+            className="modal-close-btn"
+            onClick={onClose}
+            aria-label="Close details"
+          >
             <X size={20} />
           </button>
         </div>
@@ -159,38 +182,21 @@ function AssignmentDetailsModal({ assignment, onClose }) {
         <div className="modal-body">
           <div className="modal-section">
             <span className="modal-label">Description</span>
-            <p className="modal-text">{assignment.description}</p>
-          </div>
-
-          <div className="modal-section modal-instructions-box">
-            <span className="modal-label modal-instructions-lbl">Instructions</span>
-            <p className="modal-text modal-instructions-text">{instructionsText}</p>
+            <p className="modal-text">{assignment.description || 'No description provided.'}</p>
           </div>
 
           <div className="modal-grid-2">
             <div className="modal-meta-item">
               <span className="modal-label">Faculty</span>
-              <span className="modal-value">{assignment.faculty}</span>
+              <span className="modal-value">{assignment.faculty || 'Faculty'}</span>
             </div>
             <div className="modal-meta-item">
               <span className="modal-label">Due Date</span>
-              <span className="modal-value modal-meta-due">{assignment.dueDate}</span>
-            </div>
-            <div className="modal-meta-item">
-              <span className="modal-label">Type</span>
-              <span className="modal-value" style={{ textTransform: 'capitalize' }}>
-                {assignment.type}
-              </span>
+              <span className="modal-value modal-meta-due">{assignment.dueDate || '—'}</span>
             </div>
             <div className="modal-meta-item">
               <span className="modal-label">Total Marks</span>
-              <span className="modal-value">{assignment.totalMarks || 100}</span>
-            </div>
-            <div className="modal-meta-item">
-              <span className="modal-label">Priority</span>
-              <span className={`modal-value modal-priority-value ${priorityClass}`}>
-                {assignment.priority}
-              </span>
+              <span className="modal-value">{assignment.totalMarks}</span>
             </div>
             <div className="modal-meta-item">
               <span className="modal-label">Status</span>
@@ -199,28 +205,6 @@ function AssignmentDetailsModal({ assignment, onClose }) {
               </span>
             </div>
           </div>
-
-          {/* Attachments */}
-          {assignment.attachments && assignment.attachments.length > 0 && (
-            <div className="modal-section">
-              <span className="modal-label">Reference Attachments</span>
-              <div className="modal-attachments-list">
-                {assignment.attachments.map((file, index) => (
-                  <a
-                    key={index}
-                    href="#"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      alert('Downloading: ' + file);
-                    }}
-                    className="attachment-chip"
-                  >
-                    <Paperclip size={13} /> {file}
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
 
           {/* Submission Info */}
           {(assignment.status === 'submitted' || assignment.status === 'graded') && (
@@ -233,23 +217,24 @@ function AssignmentDetailsModal({ assignment, onClose }) {
                     <span className="modal-value">{assignment.submittedDate}</span>
                   </div>
                 )}
-                {assignment.submitAttachmentName && (
+                {assignment.contentUrl && (
                   <div className="modal-meta-item">
-                    <span className="modal-label">Submitted File</span>
-                    <span className="modal-value modal-sub-file">
-                      <Paperclip size={12} /> {assignment.submitAttachmentName}
-                    </span>
+                    <span className="modal-label">Submitted Link</span>
+                    {isHttpUrl(assignment.contentUrl) ? (
+                      <a
+                        href={assignment.contentUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="modal-sub-link"
+                      >
+                        {assignment.contentUrl} <ExternalLink size={12} />
+                      </a>
+                    ) : (
+                      <span className="modal-value">{assignment.contentUrl}</span>
+                    )}
                   </div>
                 )}
               </div>
-              {assignment.submitNotes && (
-                <div className="modal-sub-notes-box">
-                  <span className="modal-label">Submission Notes / Link</span>
-                  <div className="modal-sub-notes-content">
-                    "{assignment.submitNotes}"
-                  </div>
-                </div>
-              )}
             </div>
           )}
 
@@ -257,21 +242,15 @@ function AssignmentDetailsModal({ assignment, onClose }) {
           {assignment.status === 'graded' && (
             <div className="modal-grading-box">
               <h4 className="modal-grading-title">Result & Feedback</h4>
-              <div className="modal-grid-2">
-                <div className="modal-meta-item">
-                  <span className="modal-label">Score</span>
-                  <span className="modal-score-val">
-                    {assignment.marks} / {assignment.totalMarks}
-                  </span>
-                </div>
-                <div className="modal-meta-item">
-                  <span className="modal-label">Grade</span>
-                  <span className="modal-score-val">{assignment.grade}</span>
-                </div>
+              <div className="modal-meta-item">
+                <span className="modal-label">Score</span>
+                <span className="modal-score-val">
+                  {assignment.marks} / {assignment.totalMarks}
+                </span>
               </div>
               {assignment.feedback && (
                 <div className="modal-feedback-box">
-                  <span className="modal-label">Teacher Feedback</span>
+                  <span className="modal-label">Faculty Feedback</span>
                   <p className="modal-feedback-text">"{assignment.feedback}"</p>
                 </div>
               )}
@@ -281,7 +260,7 @@ function AssignmentDetailsModal({ assignment, onClose }) {
 
         {/* Modal Footer */}
         <div className="modal-footer">
-          <button className="btn-modal-close" onClick={onClose}>
+          <button type="button" className="btn-modal-close" onClick={onClose}>
             Close
           </button>
         </div>
@@ -290,124 +269,139 @@ function AssignmentDetailsModal({ assignment, onClose }) {
   );
 }
 
-// ─── MAIN COMPONENT: ASSIGNMENTS ──────────────────────────────────────────────
+// Renders the Student Assignments page backed by the shared UniversityDataContext.
 export default function Assignments() {
-  // 1. Load initial state from localStorage if available, otherwise use JSON data
-  const [assignments, setAssignments] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-    } catch (e) {}
-    return initialAssignmentsData;
-  });
+  const { user } = useAuth();
+  const api = useUniversityData();
 
-  // 2. Save assignments state to localStorage whenever assignments change
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(assignments));
-  }, [assignments]);
-
-  // 3. Search and Filter states
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSubject, setSelectedSubject] = useState('all');
   const [selectedStatus, setSelectedStatus] = useState('all');
 
-  // 4. Modal states
-  const [selectedAssignment, setSelectedAssignment] = useState(null);
-  const [submitAssignment, setSubmitAssignment] = useState(null);
-  const [submitNotes, setSubmitNotes] = useState('');
-  const [submitFileName, setSubmitFileName] = useState('');
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState(null);
+  const [submitTarget, setSubmitTarget] = useState(null);
+  const [contentUrl, setContentUrl] = useState('');
+  const [toast, setToast] = useState(null);
 
-  // 5. Unique subjects list for filter dropdown
-  const subjectsList = Array.from(
-    new Set(assignments.map((item) => item.subject))
-  ).filter(Boolean);
+  const assignments = useMemo(
+    () => getStudentAssignmentRecords(api, user?.id),
+    [api, user?.id]
+  );
 
-  // 6. Summary Statistics Counts
+  // Shows a toast notification if the shared data service reports a storage error.
+  useEffect(() => {
+    if (api?.error) {
+      setToast({ message: api.error, type: 'error' });
+    }
+  }, [api?.error]);
+
+  const subjectsList = useMemo(
+    () => Array.from(new Set(assignments.map((item) => item.subject))).filter(Boolean),
+    [assignments]
+  );
+
+  // Resets the subject filter to "all" if the selected subject is no longer present.
+  useEffect(() => {
+    if (selectedSubject !== 'all' && !subjectsList.includes(selectedSubject)) {
+      setSelectedSubject('all');
+    }
+  }, [selectedSubject, subjectsList]);
+
   const totalAssignments = assignments.length;
   const pendingAssignments = assignments.filter((item) => item.status === 'pending').length;
   const submittedAssignments = assignments.filter((item) => item.status === 'submitted').length;
   const gradedAssignments = assignments.filter((item) => item.status === 'graded').length;
 
-  // 7. Filter assignments based on search text, selected subject, and status
-  const filteredAssignments = assignments.filter((assignment) => {
-    const matchesStatus = selectedStatus === 'all' || assignment.status === selectedStatus;
-    const matchesSubject = selectedSubject === 'all' || assignment.subject === selectedSubject;
-
+  const filteredAssignments = useMemo(() => {
     const query = searchTerm.toLowerCase().trim();
-    const matchesSearch = !query ||
-      assignment.title.toLowerCase().includes(query) ||
-      assignment.subject.toLowerCase().includes(query) ||
-      assignment.description.toLowerCase().includes(query);
 
-    return matchesStatus && matchesSubject && matchesSearch;
-  });
+    return assignments.filter((assignment) => {
+      const matchesStatus = selectedStatus === 'all' || assignment.status === selectedStatus;
+      const matchesSubject = selectedSubject === 'all' || assignment.subject === selectedSubject;
+      const matchesSearch =
+        !query ||
+        assignment.title.toLowerCase().includes(query) ||
+        assignment.subject.toLowerCase().includes(query) ||
+        assignment.description.toLowerCase().includes(query);
 
-  // 8. Event Handlers
-  const handleViewDetails = (assignment) => {
-    setSelectedAssignment(assignment);
-  };
+      return matchesStatus && matchesSubject && matchesSearch;
+    });
+  }, [assignments, selectedStatus, selectedSubject, searchTerm]);
 
-  const handleCloseDetails = () => {
-    setSelectedAssignment(null);
-  };
+  const selectedAssignment = useMemo(
+    () => assignments.find((item) => item.id === selectedAssignmentId) || null,
+    [assignments, selectedAssignmentId]
+  );
 
-  const handleStatusToggle = (id, currentStatus, assignment) => {
-    if (currentStatus === 'graded') return;
+  // Opens the assignment details modal for the chosen assignment.
+  function handleViewDetails(assignment) {
+    setSelectedAssignmentId(assignment.id);
+  }
 
-    if (currentStatus === 'pending') {
-      setSubmitAssignment(assignment);
-      setSubmitNotes('');
-      setSubmitFileName('');
-    } else if (currentStatus === 'submitted') {
-      setAssignments((prevAssignments) =>
-        prevAssignments.map((item) =>
-          item.id === id
-            ? {
-                ...item,
-                status: 'pending',
-                submittedDate: null,
-                submitNotes: null,
-                submitAttachmentName: null
-              }
-            : item
-        )
-      );
+  // Closes the assignment details modal.
+  function handleCloseDetails() {
+    setSelectedAssignmentId(null);
+  }
+
+  // Opens the submission modal for an assignment that is still pending.
+  function handleOpenSubmit(assignment) {
+    if (!assignment || assignment.status !== 'pending') {
+      return;
     }
-  };
+    setSubmitTarget(assignment);
+    setContentUrl('');
+  }
 
-  const handleConfirmSubmit = (e) => {
+  // Closes the submission modal and clears the URL input.
+  function handleCloseSubmit() {
+    setSubmitTarget(null);
+    setContentUrl('');
+  }
+
+  // Validates the submission link and calls api.submitAssignment on the shared service.
+  function handleConfirmSubmit(e) {
     e.preventDefault();
-    if (!submitAssignment) return;
-
-    const today = new Date().toISOString().split('T')[0];
-    const fileName = submitFileName.trim() || 'my_submission.pdf';
-
-    setAssignments((prevAssignments) =>
-      prevAssignments.map((item) =>
-        item.id === submitAssignment.id
-          ? {
-              ...item,
-              status: 'submitted',
-              submittedDate: today,
-              submitNotes: submitNotes,
-              submitAttachmentName: fileName
-            }
-          : item
-      )
-    );
-
-    if (selectedAssignment && selectedAssignment.id === submitAssignment.id) {
-      setSelectedAssignment((prev) => ({
-        ...prev,
-        status: 'submitted',
-        submittedDate: today,
-        submitNotes: submitNotes,
-        submitAttachmentName: fileName
-      }));
+    if (!submitTarget) {
+      return;
     }
 
-    setSubmitAssignment(null);
-  };
+    const trimmedUrl = contentUrl.trim();
+    if (!isHttpUrl(trimmedUrl)) {
+      setToast({
+        message: 'Please enter a valid link starting with http:// or https://',
+        type: 'error',
+      });
+      return;
+    }
+
+    if (!api || typeof api.submitAssignment !== 'function') {
+      setToast({
+        message: 'Assignment submission service is currently unavailable.',
+        type: 'error',
+      });
+      return;
+    }
+
+    const result = api.submitAssignment({
+      assignmentId: submitTarget.id,
+      contentUrl: trimmedUrl,
+    });
+
+    if (!result || !result.success) {
+      setToast({
+        message: result?.error || 'Could not submit assignment.',
+        type: 'error',
+      });
+      return;
+    }
+
+    setSubmitTarget(null);
+    setContentUrl('');
+    setToast({
+      message: 'Assignment submitted successfully.',
+      type: 'success',
+    });
+  }
 
   return (
     <div className="assignments-page">
@@ -470,14 +464,15 @@ export default function Assignments() {
 
         {/* Status Filter Pills */}
         <div className="status-pill-group">
-          {['all', 'pending', 'submitted', 'graded'].map((statusOption) => (
+          {['all', 'pending', 'submitted', 'graded', 'closed'].map((statusOption) => (
             <button
+              type="button"
               key={statusOption}
               onClick={() => setSelectedStatus(statusOption)}
               className="filter-pill-btn"
               style={{
                 background: selectedStatus === statusOption ? '#D71920' : 'transparent',
-                color: selectedStatus === statusOption ? '#ffffff' : '#94a3b8'
+                color: selectedStatus === statusOption ? '#ffffff' : '#94a3b8',
               }}
             >
               {statusOption}
@@ -488,7 +483,11 @@ export default function Assignments() {
 
       {/* Assignments Cards List */}
       <div className="assignments-list-container">
-        {filteredAssignments.length === 0 ? (
+        {assignments.length === 0 ? (
+          <div className="assignments-empty-box">
+            No assignments have been published for your class yet
+          </div>
+        ) : filteredAssignments.length === 0 ? (
           <div className="assignments-empty-box">
             No assignments match your filters.
           </div>
@@ -498,7 +497,7 @@ export default function Assignments() {
               key={assignmentItem.id}
               assignment={assignmentItem}
               onViewDetails={handleViewDetails}
-              onStatusToggle={handleStatusToggle}
+              onOpenSubmit={handleOpenSubmit}
             />
           ))
         )}
@@ -511,14 +510,16 @@ export default function Assignments() {
       />
 
       {/* Submit Solution Modal */}
-      {submitAssignment && (
+      {submitTarget && (
         <div className="modal-overlay submit-modal-overlay">
           <div className="modal-card submit-modal-card">
             <div className="modal-header">
               <h3 className="modal-title">Submit Assignment Solution</h3>
               <button
+                type="button"
                 className="modal-close-btn"
-                onClick={() => setSubmitAssignment(null)}
+                onClick={handleCloseSubmit}
+                aria-label="Close submission modal"
               >
                 <X size={20} />
               </button>
@@ -529,35 +530,21 @@ export default function Assignments() {
                 <div className="form-field-group">
                   <span className="modal-label">Assignment</span>
                   <div className="submit-readonly-title">
-                    {submitAssignment.title}
+                    {submitTarget.title}
                   </div>
                 </div>
 
-                <div className="form-field-group">
-                  <label htmlFor="submit-notes-input" className="modal-label modal-field-lbl">
-                    Notes / GitHub Repository Link *
+                <div className="form-field-group-last">
+                  <label htmlFor="submit-url-input" className="modal-label modal-field-lbl">
+                    Submission Link (http:// or https://) *
                   </label>
                   <input
-                    id="submit-notes-input"
-                    type="text"
+                    id="submit-url-input"
+                    type="url"
                     required
                     placeholder="https://github.com/username/my-solution"
-                    value={submitNotes}
-                    onChange={(e) => setSubmitNotes(e.target.value)}
-                    className="submit-input-field"
-                  />
-                </div>
-
-                <div className="form-field-group-last">
-                  <label htmlFor="submit-file-input" className="modal-label modal-field-lbl">
-                    Submission File Name (mock upload)
-                  </label>
-                  <input
-                    id="submit-file-input"
-                    type="text"
-                    placeholder="solution.pdf"
-                    value={submitFileName}
-                    onChange={(e) => setSubmitFileName(e.target.value)}
+                    value={contentUrl}
+                    onChange={(e) => setContentUrl(e.target.value)}
                     className="submit-input-field"
                   />
                 </div>
@@ -566,7 +553,7 @@ export default function Assignments() {
               <div className="modal-footer">
                 <button
                   type="button"
-                  onClick={() => setSubmitAssignment(null)}
+                  onClick={handleCloseSubmit}
                   className="btn-submit-cancel"
                 >
                   Cancel
@@ -582,6 +569,8 @@ export default function Assignments() {
           </div>
         </div>
       )}
+
+      <Toast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }
