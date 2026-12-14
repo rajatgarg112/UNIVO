@@ -8,6 +8,10 @@ import {
   getOverallAttendanceStats
 } from '../Attendance/attendanceStats';
 import {
+  getStudentAssignmentRecords,
+  getPendingAssignmentsSorted
+} from '../Assignments/assignmentData';
+import {
   CheckSquare, Calendar, Clock, BookOpen, FileText, ArrowRight, Home
 } from 'lucide-react';
 import './Dashboard.css';
@@ -53,12 +57,21 @@ export default function Dashboard() {
     { time: '02:00 PM – 03:00 PM', subject: 'Data Structures', room: 'Room CS-201', type: 'Lab' }
   ];
 
-  // Demo upcoming assignments
-  const upcomingAssignments = [
-    { title: 'Data Structures Assignment 3', dueDate: 'Aug 12', status: 'pending' },
-    { title: 'Database Systems Mini Project', dueDate: 'Aug 15', status: 'pending' },
-    { title: 'Computer Networks Lab Report', dueDate: 'Submitted', status: 'submitted' }
-  ];
+  const assignmentRecords = useMemo(
+    () => getStudentAssignmentRecords(api, user?.id),
+    [api, user?.id]
+  );
+
+  const pendingAssignments = useMemo(
+    () => getPendingAssignmentsSorted(assignmentRecords),
+    [assignmentRecords]
+  );
+
+  const pendingAssignmentsCount = pendingAssignments.length;
+  const upcomingAssignments = useMemo(
+    () => pendingAssignments.slice(0, 3),
+    [pendingAssignments]
+  );
 
   // Demo campus updates
   const campusUpdates = [
@@ -137,8 +150,22 @@ export default function Dashboard() {
         <div className="dash-summary-card">
           <div>
             <span className="dash-summary-lbl">Pending Assignments</span>
-            <div className="dash-summary-val" style={{ color: '#f59e0b' }}>2</div>
-            <div className="dash-summary-sub" style={{ color: '#f59e0b' }}>Due This Week</div>
+            <div
+              className="dash-summary-val"
+              style={{ color: pendingAssignmentsCount > 0 ? '#f59e0b' : '#10b981' }}
+            >
+              {pendingAssignmentsCount}
+            </div>
+            <div
+              className="dash-summary-sub"
+              style={{ color: pendingAssignmentsCount > 0 ? '#f59e0b' : '#10b981' }}
+            >
+              {pendingAssignmentsCount === 0
+                ? 'All caught up'
+                : pendingAssignmentsCount === 1
+                  ? '1 assignment pending'
+                  : `${pendingAssignmentsCount} assignments pending`}
+            </div>
           </div>
           <button onClick={() => navigate('/assignments')} className="dash-summary-btn">
             View Assignments <ArrowRight size={12} />
@@ -238,17 +265,26 @@ export default function Dashboard() {
               <button onClick={() => navigate('/assignments')} className="btn-link">View All <ArrowRight size={14} /></button>
             </div>
             <div className="list-container">
-              {upcomingAssignments.map((a, idx) => (
-                <div key={idx} className="list-item-row">
+              {upcomingAssignments.length === 0 ? (
+                <div className="list-item-row">
                   <div>
-                    <h4 className="item-title">{a.title}</h4>
-                    <span className="item-sub">Due: {a.dueDate}</span>
+                    <h4 className="item-title">No pending assignments</h4>
+                    <span className="item-sub">New assignments published for your class will appear here.</span>
                   </div>
-                  <span className={`status-badge-tag status-${a.status}`}>
-                    {a.status}
-                  </span>
                 </div>
-              ))}
+              ) : (
+                upcomingAssignments.map((a) => (
+                  <div key={a.id} className="list-item-row">
+                    <div>
+                      <h4 className="item-title">{a.title}</h4>
+                      <span className="item-sub">Due: {a.dueDate || '—'}</span>
+                    </div>
+                    <span className={`status-badge-tag status-${a.status}`}>
+                      {a.status}
+                    </span>
+                  </div>
+                ))
+              )}
             </div>
           </div>
         </div>
