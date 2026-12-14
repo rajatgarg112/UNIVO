@@ -1,0 +1,464 @@
+/* ==========================================================================
+   Warden Room Allocation — Scoped Page Styles (Dark & Light Theme Support)
+   ========================================================================== */
+
+.warden-alloc-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.warden-alloc-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.warden-alloc-banner.tone-error {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.warden-alloc-banner.tone-success {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.warden-alloc-banner.tone-warning {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+body.light-theme .warden-alloc-banner {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}
+
+body.light-theme .warden-alloc-banner.tone-error {
+  background: rgba(239, 68, 68, 0.06);
+  border-color: rgba(239, 68, 68, 0.32);
+}
+
+body.light-theme .warden-alloc-banner.tone-success {
+  background: rgba(16, 185, 129, 0.06);
+  border-color: rgba(16, 185, 129, 0.32);
+}
+
+body.light-theme .warden-alloc-banner.tone-warning {
+  background: rgba(245, 158, 11, 0.07);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.warden-alloc-banner-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.warden-alloc-banner-title {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0 0 3px;
+}
+
+body.light-theme .warden-alloc-banner-title {
+  color: #0B1220;
+}
+
+.warden-alloc-banner-desc {
+  font-size: 13px;
+  color: #cbd5e1;
+  margin: 0;
+  line-height: 1.45;
+}
+
+body.light-theme .warden-alloc-banner-desc {
+  color: #475569;
+}
+
+/* ── Transfer Selection Bar ── */
+.warden-alloc-selection-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 22px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(215, 25, 32, 0.12) 0%, rgba(11, 18, 32, 0.96) 65%);
+  border: 1px solid rgba(215, 25, 32, 0.28);
+}
+
+body.light-theme .warden-alloc-selection-bar {
+  background: linear-gradient(135deg, rgba(215, 25, 32, 0.07) 0%, #ffffff 60%);
+  border-color: #e2e8f0;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+
+.warden-alloc-flow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.warden-alloc-pill-box {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  min-width: 150px;
+}
+
+body.light-theme .warden-alloc-pill-box {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.warden-alloc-pill-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #94a3b8;
+}
+
+body.light-theme .warden-alloc-pill-label {
+  color: #64748b;
+}
+
+.warden-alloc-pill-val {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+body.light-theme .warden-alloc-pill-val {
+  color: #0B1220;
+}
+
+.warden-alloc-arrow-icon {
+  color: #E8333A;
+  flex-shrink: 0;
+}
+
+.warden-alloc-bar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ── Main Two-Column Workspace ── */
+.warden-alloc-workspace {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 20px;
+  align-items: start;
+}
+
+.warden-alloc-search {
+  position: relative;
+  width: 100%;
+  margin-bottom: 14px;
+}
+
+.warden-alloc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 540px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
+.warden-alloc-resident-card {
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
+}
+
+.warden-alloc-resident-card:hover {
+  border-color: rgba(215, 25, 32, 0.45);
+  background: rgba(215, 25, 32, 0.08);
+}
+
+.warden-alloc-resident-card.selected {
+  border-color: #D71920;
+  background: rgba(215, 25, 32, 0.14);
+  box-shadow: 0 0 0 1px rgba(215, 25, 32, 0.35);
+}
+
+body.light-theme .warden-alloc-resident-card {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+body.light-theme .warden-alloc-resident-card:hover {
+  background: #ffffff;
+  border-color: rgba(215, 25, 32, 0.45);
+}
+
+body.light-theme .warden-alloc-resident-card.selected {
+  background: rgba(215, 25, 32, 0.07);
+  border-color: #D71920;
+}
+
+.warden-alloc-res-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.warden-alloc-res-name {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+  display: block;
+}
+
+body.light-theme .warden-alloc-res-name {
+  color: #0B1220;
+}
+
+.warden-alloc-res-meta {
+  font-size: 12.5px;
+  color: #94a3b8;
+  display: block;
+  margin-top: 2px;
+}
+
+body.light-theme .warden-alloc-res-meta {
+  color: #64748b;
+}
+
+.warden-alloc-res-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 12.5px;
+  color: #cbd5e1;
+}
+
+body.light-theme .warden-alloc-res-foot {
+  border-top-color: #e2e8f0;
+  color: #334155;
+}
+
+/* ── Target Rooms Grid ── */
+.warden-alloc-rooms-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.warden-alloc-room-card {
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.16s ease;
+}
+
+.warden-alloc-room-card.eligible:hover {
+  transform: translateY(-2px);
+  border-color: rgba(215, 25, 32, 0.45);
+}
+
+.warden-alloc-room-card.selected {
+  border-color: #D71920;
+  background: rgba(215, 25, 32, 0.12);
+  box-shadow: 0 0 0 1px rgba(215, 25, 32, 0.35);
+}
+
+.warden-alloc-room-card.blocked {
+  opacity: 0.72;
+  background: rgba(255, 255, 255, 0.015);
+}
+
+body.light-theme .warden-alloc-room-card {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+body.light-theme .warden-alloc-room-card.selected {
+  background: rgba(215, 25, 32, 0.07);
+  border-color: #D71920;
+}
+
+body.light-theme .warden-alloc-room-card.blocked {
+  background: #f1f5f9;
+}
+
+.warden-alloc-room-specs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.warden-alloc-spec-chip {
+  padding: 7px 8px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+body.light-theme .warden-alloc-spec-chip {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}
+
+.warden-alloc-spec-lbl {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  color: #94a3b8;
+}
+
+.warden-alloc-spec-val {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+body.light-theme .warden-alloc-spec-val {
+  color: #0B1220;
+}
+
+.warden-alloc-room-action {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+body.light-theme .warden-alloc-room-action {
+  border-top-color: #e2e8f0;
+}
+
+.warden-alloc-block-reason {
+  font-size: 12px;
+  font-weight: 600;
+  color: #f59e0b;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* ── Confirmation Modal Helpers ── */
+.warden-alloc-transfer-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(215, 25, 32, 0.1);
+  border: 1px solid rgba(215, 25, 32, 0.28);
+}
+
+body.light-theme .warden-alloc-transfer-summary {
+  background: rgba(215, 25, 32, 0.06);
+}
+
+.warden-alloc-route-room {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+body.light-theme .warden-alloc-route-room {
+  color: #0B1220;
+}
+
+.warden-alloc-confirm-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 13px;
+  color: #cbd5e1;
+  cursor: pointer;
+}
+
+body.light-theme .warden-alloc-confirm-check {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+.warden-alloc-confirm-check input {
+  margin-top: 3px;
+  accent-color: #D71920;
+}
+
+.warden-alloc-modal-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+}
+
+.warden-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Responsive Breakpoints ── */
+@media (max-width: 1200px) {
+  .warden-alloc-stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .warden-alloc-workspace {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 720px) {
+  .warden-alloc-stats-grid,
+  .warden-alloc-rooms-grid {
+    grid-template-columns: 1fr;
+  }
+}
