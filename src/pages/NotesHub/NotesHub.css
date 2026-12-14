@@ -135,6 +135,7 @@ body.light-theme .note-card {
 
 .download-btn {
   width: 100%;
+  box-sizing: border-box;
   padding: 9px 12px;
   background: rgba(215, 25, 32, 0.15);
   color: #D71920;
@@ -142,6 +143,7 @@ body.light-theme .note-card {
   border-radius: 10px;
   font-size: 13px;
   font-weight: 700;
+  text-decoration: none;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -150,7 +152,35 @@ body.light-theme .note-card {
   transition: all 0.2s ease;
 }
 
-.download-btn:hover {
+.download-btn:hover:not(:disabled) {
   background: #D71920;
   color: #ffffff;
+}
+
+.download-btn-disabled,
+.download-btn:disabled {
+  background: rgba(148, 163, 184, 0.1);
+  color: #64748b;
+  border-color: rgba(148, 163, 184, 0.2);
+  cursor: not-allowed;
+}
+
+.notes-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  margin-bottom: 18px;
+  border-radius: 10px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  color: #fca5a5;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+body.light-theme .notes-error-banner {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
 }
