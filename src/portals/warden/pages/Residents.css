@@ -1,0 +1,146 @@
+/* ==========================================================================
+   Warden Residents Management — Scoped Styles (Dark & Light Theme Support)
+   ========================================================================== */
+
+.warden-res-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.warden-res-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.warden-res-search {
+  position: relative;
+  flex: 1.4;
+  min-width: 230px;
+  max-width: 340px;
+}
+
+.warden-res-sort-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.warden-res-sort-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+body.light-theme .warden-res-sort-label {
+  color: #64748b;
+}
+
+.warden-res-student-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.warden-res-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(215, 25, 32, 0.14);
+  border: 1px solid rgba(215, 25, 32, 0.28);
+  color: #E8333A;
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.warden-res-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.warden-res-name {
+  display: block;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+body.light-theme .warden-res-name {
+  color: #0B1220;
+}
+
+.warden-res-sub {
+  display: block;
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+body.light-theme .warden-res-sub {
+  color: #64748b;
+}
+
+.warden-res-contact {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+}
+
+/* ── Modal Identity Header ── */
+.warden-res-modal-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.warden-res-avatar-lg {
+  width: 52px;
+  height: 52px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #D71920, #991b1b);
+  color: #ffffff;
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.warden-res-avatar-lg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (max-width: 768px) {
+  .warden-res-search {
+    max-width: 100%;
+    min-width: 100%;
+  }
+
+  .warden-res-controls {
+    width: 100%;
+  }
+}
