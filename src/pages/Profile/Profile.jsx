@@ -1,26 +1,16 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Award, BookOpen, Check, CheckCircle2, Circle, Code, Edit3, FileText,
   Globe, GraduationCap, Home, Link2, Mail, MapPin, Phone, X
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useUniversityData } from '../../context/UniversityDataContext';
-import initialStudents from '../../data/students.json';
 import {
   getSafeStudentAttendance,
   getSubjectAttendanceStats,
   getOverallAttendanceStats
 } from '../Attendance/attendanceStats';
 import './Profile.css';
-
-const getSavedData = (key, fallback) => {
-  try {
-    const saved = localStorage.getItem(key);
-    return saved ? JSON.parse(saved) : fallback;
-  } catch {
-    return fallback;
-  }
-};
 
 function Card({ icon: Icon, color, title, children }) {
   return (
@@ -77,18 +67,14 @@ function SimpleListCard({ icon: Icon, color, title, items, emptyText }) {
 export default function Profile() {
   const { user, updateUser } = useAuth();
   const api = useUniversityData();
-  const [studentsList, setStudentsList] = useState(() => getSavedData('uv_students_data', initialStudents));
+  const [saveError, setSaveError] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [successToast, setSuccessToast] = useState(false);
   const [formData, setFormData] = useState({
     phone: '', email: '', location: '', address: '', bio: '', skills: '', avatar: ''
   });
 
-  useEffect(() => {
-    localStorage.setItem('uv_students_data', JSON.stringify(studentsList));
-  }, [studentsList]);
-
-  const currentStudent = studentsList.find(s => s.id === (user?.id || 'STU001')) || studentsList[0];
+  const currentStudent = api.getStudents?.().find(s => s.id === user?.id);
 
   // Only Semester 6 reads live daily attendance; other semesters keep baseline data only.
   const isSemester6 = Number(currentStudent?.semester ?? 6) === 6;
@@ -109,7 +95,10 @@ export default function Profile() {
     ? `${overallAttendance.exactPercentage}%`
     : 'No records yet';
 
+  if (!currentStudent) return <p role="alert">{api.error || 'Student profile unavailable.'}</p>;
+
   const openModal = () => {
+    setSaveError('');
     setFormData({
       phone: currentStudent.phone || '',
       email: currentStudent.email || '',
@@ -129,16 +118,15 @@ export default function Profile() {
 
   const handleSave = event => {
     event.preventDefault();
-    const updatedStudent = {
-      ...currentStudent,
+    const result = api.updateStudentProfile({
       ...formData,
       skills: formData.skills.split(',').map(skill => skill.trim()).filter(Boolean)
-    };
-
-    setStudentsList(list => list.map(student => (
-      student.id === currentStudent.id ? updatedStudent : student
-    )));
-    updateUser({ email: formData.email, avatar: formData.avatar });
+    });
+    if (!result.success) {
+      setSaveError(result.error);
+      return;
+    }
+    updateUser({ email: result.data.email, avatar: result.data.avatar });
     setIsModalOpen(false);
     setSuccessToast(true);
     setTimeout(() => setSuccessToast(false), 3500);
@@ -345,6 +333,7 @@ export default function Profile() {
                 <strong>Note:</strong> Academic records (Name, Roll No, CGPA, Semester, Section, and Hostel room) can only be updated by the university administration.
               </div>
 
+              {saveError && <p role="alert">{saveError}</p>}
               <div className="modal-actions-row">
                 <button type="button" onClick={() => setIsModalOpen(false)} className="btn-modal-cancel">Cancel</button>
                 <button type="submit" className="btn-modal-save">Save Profile</button>
