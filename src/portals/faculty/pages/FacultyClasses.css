@@ -1,0 +1,93 @@
+/* Faculty Classes Page Styles */
+
+.faculty-class-card {
+  width: 100%;
+  text-align: left;
+  background: #0B1220;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.faculty-class-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(215, 25, 32, 0.45);
+}
+
+.faculty-class-card.selected {
+  border-color: #D71920;
+  box-shadow: 0 0 0 2px rgba(215, 25, 32, 0.22), 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+
+.faculty-class-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.faculty-class-title {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0 0 4px;
+}
+
+.faculty-class-sub {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.faculty-class-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.faculty-class-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  color: #E8333A;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+body.light-theme .faculty-class-card {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+body.light-theme .faculty-class-card.selected {
+  border-color: #D71920;
+  box-shadow: 0 0 0 2px rgba(215, 25, 32, 0.18), 0 8px 20px rgba(0, 0, 0, 0.08);
+}
+
+body.light-theme .faculty-class-title {
+  color: #0B1220;
+}
+
+body.light-theme .faculty-class-sub {
+  color: #64748b;
+}
+
+body.light-theme .faculty-class-footer {
+  border-top-color: #e2e8f0;
+}
+
+@media (max-width: 520px) {
+  .faculty-class-meta-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

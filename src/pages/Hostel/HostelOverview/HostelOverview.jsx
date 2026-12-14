@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Building2,
@@ -6,7 +6,6 @@ import {
   Sparkles,
   Bell,
   AlertCircle,
-  RefreshCw,
   Mail,
   Home,
   GraduationCap,
@@ -16,111 +15,65 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
-import initialStudents from '../../../data/students.json';
-import initialBlocks from '../../../data/hostelBlocks.json';
-import initialRooms from '../../../data/hostelRooms.json';
+import { useUniversityData } from '../../../context/UniversityDataContext';
 import RoomDetailsModal from '../components/RoomDetailsModal';
-import Toast from '../components/Toast';
 import './HostelOverview.css';
 
-const NOTICES_API_URL = 'https://jsonplaceholder.typicode.com/posts?_limit=3';
+// Safely calls a shared API query method and returns an array, or [] if unavailable or on error.
+function readSharedList(api, methodName) {
+  if (!api || api.error || typeof api[methodName] !== 'function') {
+    return [];
+  }
 
-/**
- * Realistic, meaningful English hostel notices and maintenance advisories
- * for students and campus residents.
- */
-const HOSTEL_ANNOUNCEMENTS = [
-  {
-    id: 1,
-    category: 'Water Supply',
-    title: 'Water Supply Maintenance',
-    body: 'Water supply in Alpha Hostel will be temporarily unavailable from 10:00 AM to 12:00 PM on Sunday due to scheduled maintenance.',
-  },
-  {
-    id: 2,
-    category: 'Wi-Fi & Network',
-    title: 'Wi-Fi Maintenance',
-    body: 'Hostel Wi-Fi may be temporarily unavailable tonight from 11:00 PM to 12:00 AM while network maintenance is being carried out.',
-  },
-  {
-    id: 3,
-    category: 'Hostel Rules',
-    title: 'Hostel Curfew Reminder',
-    body: 'All hostel residents must return to their hostel before the scheduled curfew time. Please contact your warden if you need special permission.',
-  },
-];
+  try {
+    const result = api[methodName]();
+    return Array.isArray(result) ? result : [];
+  } catch {
+    return [];
+  }
+}
 
-/**
- * HostelOverview Component
- * Displays personalized hostel and room details exclusively for the logged-in student.
- * Multi-hostel inventory and generic block lists have been removed.
- * Preserves asynchronous state management (Hostel Notices with fetch, loading, error, retry).
- */
-function HostelOverview() {
-  const navigate = useNavigate();
-  const { user } = useAuth();
-
-  const [toast, setToast] = useState(null);
-  const [selectedRoomForDetails, setSelectedRoomForDetails] = useState(null);
-
-  // ── 1. Asynchronous State Management: Live Hostel Notices ──
-  const [notices, setNotices] = useState([]);
-  const [loadingNotices, setLoadingNotices] = useState(true);
-  const [noticesError, setNoticesError] = useState(null);
-
-  const fetchNotices = async () => {
-    setLoadingNotices(true);
-    setNoticesError(null);
-
-    try {
-      const response = await fetch(NOTICES_API_URL);
-
-      // Validate HTTP status
-      if (!response.ok) {
-        throw new Error(`Server returned HTTP ${response.status}: Failed to fetch notices`);
-      }
-
-      await response.json();
-
-      // Display meaningful, realistic English hostel notices
-      setNotices(HOSTEL_ANNOUNCEMENTS);
-    } catch (err) {
-      setNoticesError(err.message || 'Unable to connect to the notices server. Please check your network.');
-    } finally {
-      setLoadingNotices(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchNotices();
-  }, []);
-
-  // ── 2. Read Logged-In Student Data ──
-  const [studentsList] = useState(() => {
-    try {
-      const saved = localStorage.getItem('uv_students_data');
-      return saved ? JSON.parse(saved) : initialStudents;
-    } catch {
-      return initialStudents;
-    }
-  });
-
-  const currentStudent =
-    studentsList.find((s) => s.id === (user?.id || 'STU001')) ||
-    studentsList[0] ||
-    user;
-
-  // Student Identity Fields
-  const studentName = user?.name || currentStudent?.name || 'Student';
-  const studentRollNo = user?.rollNo || currentStudent?.rollNo || 'Not Available';
-  const studentEmail = user?.email || currentStudent?.email || 'Not Available';
-  const studentAvatar = user?.avatar || currentStudent?.avatar || '';
-  const studentInitials = studentName
+// Builds up to two uppercase initials from a student's name for the avatar fallback.
+function getStudentInitials(name) {
+  if (!name) {
+    return 'ST';
+  }
+  return name
     .split(' ')
-    .map((n) => n[0])
+    .filter(Boolean)
+    .map((part) => part[0])
     .join('')
     .toUpperCase()
     .slice(0, 2);
+}
+
+// Returns the notice source badge label based on the announcement's author ID.
+function getNoticeBadgeLabel(authorId) {
+  return authorId === 'WAR001' ? 'Warden Advisory' : 'Campus Notice';
+}
+
+// Displays personalized hostel, allocated room, and shared campus/hostel notices for the logged-in student.
+function HostelOverview() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const api = useUniversityData();
+
+  const [selectedRoomForDetails, setSelectedRoomForDetails] = useState(null);
+
+  // Read student, room, block, and announcement records from the shared data layer (read-only).
+  const student = useMemo(() => readSharedList(api, 'getStudents')[0] || null, [api]);
+  const room = useMemo(() => readSharedList(api, 'getRooms')[0] || null, [api]);
+  const block = useMemo(() => readSharedList(api, 'getHostelBlocks')[0] || null, [api]);
+  const notices = useMemo(() => readSharedList(api, 'getAnnouncements'), [api]);
+
+  const currentStudent = student || user;
+
+  // Student identity fields
+  const studentName = user?.name || currentStudent?.name || 'Student';
+  const studentRollNo = currentStudent?.rollNo || user?.rollNo || 'Not Available';
+  const studentEmail = user?.email || currentStudent?.email || 'Not Available';
+  const studentAvatar = user?.avatar || currentStudent?.avatar || '';
+  const studentInitials = getStudentInitials(studentName);
 
   const courseBranch = currentStudent?.department
     ? `B.Tech in ${currentStudent.department}`
@@ -129,119 +82,42 @@ function HostelOverview() {
     ? `Semester ${currentStudent.semester}`
     : (user?.semester ? `Semester ${user.semester}` : 'Not Available');
 
-  // ── 3. Identify Student's Allocated Hostel & Room ──
-  const roomNumber = currentStudent?.hostelRoom || null;
-  const hasAllocation = Boolean(roomNumber && roomNumber !== 'Not Allocated');
+  // Identify student's allocated hostel and room from shared data
+  const hasAllocation = Boolean(room);
+  const roomNumber = room?.roomNumber || 'Not Available';
+  const floorNumber = room?.floor ? `Floor ${room.floor}` : 'Not Available';
 
-  // Match room in room inventory if available
-  const matchedRoom = hasAllocation
-    ? initialRooms.find(
-        (r) => r.roomNumber.toLowerCase() === roomNumber.toLowerCase()
-      )
-    : null;
-
-  // Determine block ID (from room data or room prefix: A -> alpha, B -> beta, G/C -> gamma, D -> delta)
-  let blockId = matchedRoom?.blockId;
-  if (!blockId && hasAllocation && roomNumber) {
-    const prefix = roomNumber.charAt(0).toUpperCase();
-    if (prefix === 'A') blockId = 'alpha';
-    else if (prefix === 'B') blockId = 'beta';
-    else if (prefix === 'G' || prefix === 'C') blockId = 'gamma';
-    else if (prefix === 'D') blockId = 'delta';
-  }
-
-  // Find the allocated hostel block from initialBlocks
-  const allocatedBlock = initialBlocks.find((b) => b.id === blockId);
-
-  // Derive floor level from matched room or room number
-  let floorNumber = 'Not Available';
-  if (matchedRoom?.floor) {
-    floorNumber = `Floor ${matchedRoom.floor}`;
-  } else if (hasAllocation && roomNumber) {
-    const parts = roomNumber.split('-');
-    if (parts.length > 1 && parts[1].length > 0) {
-      floorNumber = `Floor ${parts[1].charAt(0)}`;
-    }
-  }
-
-  // Detailed Hostel and Room Fields
-  const hostelName =
-    matchedRoom?.blockName ||
-    allocatedBlock?.name ||
-    (hasAllocation ? 'Alpha Hostel' : 'Not Available');
-
-  const hostelBlockName = allocatedBlock
-    ? `${allocatedBlock.name} (Block ${roomNumber?.charAt(0) || 'A'})`
-    : (hasAllocation ? 'Block A' : 'Not Available');
+  const hostelName = room?.blockName || block?.name || 'Not Available';
+  const hostelBlockName = block
+    ? `${block.name} (Block ${roomNumber.charAt(0) || 'A'})`
+    : (room?.blockName || 'Not Available');
 
   const hostelCategory =
-    allocatedBlock?.type ||
-    (allocatedBlock?.gender ? `${allocatedBlock.gender} Hostel` : 'Boys Hostel');
+    block?.type ||
+    (block?.gender ? `${block.gender} Hostel` : (room?.gender ? `${room.gender} Hostel` : 'Not Available'));
 
-  const wardenName = allocatedBlock?.warden || 'Dr. Rajesh Verma';
-  const wardenContact = allocatedBlock?.contact || '+91 98765 11001';
+  const wardenName = block?.warden || 'Not Available';
+  const wardenContact = block?.contact || '';
+  const hostelFacilities = block?.facilities || room?.facilities || [];
+  const hostelRules = block?.rules || [];
 
-  const hostelFacilities =
-    allocatedBlock?.facilities ||
-    matchedRoom?.facilities || [
-      'Wi-Fi',
-      'Drinking Water',
-      'Power Backup',
-    ];
+  const roomType = room?.category || 'Not Available';
+  const occupancy = room
+    ? `${room.occupiedBeds ?? 0} / ${room.capacity ?? 0} Beds Occupied`
+    : 'Not Available';
+  const semesterFee = room?.feePerSemester
+    ? `₹${room.feePerSemester.toLocaleString('en-IN')} / semester`
+    : 'Not Available';
 
-  const hostelRules = allocatedBlock?.rules || [
-    'Curfew time is 10:00 PM',
-    'Biometric attendance mandatory',
-  ];
-
-  const roomType =
-    matchedRoom?.category ||
-    (hasAllocation ? '2-Seater AC' : 'Not Available');
-
-  const occupancy = matchedRoom
-    ? `${matchedRoom.occupiedBeds} / ${matchedRoom.capacity} Beds Occupied`
-    : (hasAllocation ? '2 / 2 Beds Occupied' : 'Not Available');
-
-  const semesterFee = matchedRoom?.feePerSemester
-    ? `₹${matchedRoom.feePerSemester.toLocaleString('en-IN')} / semester`
-    : (hasAllocation ? '₹45,000 / semester' : 'Not Available');
-
-  // Handle viewing full specifications of allocated room
+  // Opens the modal showing full specifications for the student's allocated room.
   const handleViewRoomDetails = () => {
-    if (matchedRoom) {
-      setSelectedRoomForDetails(matchedRoom);
-    } else if (hasAllocation) {
-      const fallbackRoom = {
-        id: `rm-${blockId || 'alpha'}-${roomNumber.toLowerCase().replace(/[^a-z0-9]/g, '')}`,
-        roomNumber: roomNumber,
-        blockId: blockId || 'alpha',
-        blockName: hostelName,
-        gender: allocatedBlock?.gender || 'Boys',
-        floor: floorNumber.replace('Floor ', ''),
-        category: roomType,
-        capacity: 2,
-        occupiedBeds: 2,
-        feePerSemester: 45000,
-        status: 'Occupied',
-        acType: 'AC',
-        washroomType: 'Attached',
-        facilities: hostelFacilities,
-      };
-      setSelectedRoomForDetails(fallbackRoom);
+    if (room) {
+      setSelectedRoomForDetails(room);
     }
   };
 
   return (
     <div className="hostel-overview-page">
-      {/* Toast Notification */}
-      {toast && (
-        <Toast
-          message={toast.message}
-          type={toast.type}
-          onClose={() => setToast(null)}
-        />
-      )}
-
       {/* Room Details Modal */}
       <RoomDetailsModal
         room={selectedRoomForDetails}
@@ -249,7 +125,7 @@ function HostelOverview() {
         onClose={() => setSelectedRoomForDetails(null)}
       />
 
-      {/* ── Page Header ── */}
+      {/* Page Header */}
       <div className="hostel-page-header">
         <div className="hostel-header-icon-box">
           <Building2 size={28} className="hostel-header-icon" />
@@ -262,7 +138,15 @@ function HostelOverview() {
         </div>
       </div>
 
-      {/* ── STEP 2: Compact Student Information Section (Top) ── */}
+      {/* Shared Data Error Banner */}
+      {api?.error && (
+        <div className="hostel-api-error-banner" role="alert">
+          <AlertCircle size={18} className="hostel-api-error-icon" />
+          <span>{api.error}</span>
+        </div>
+      )}
+
+      {/* Compact Student Information Section */}
       <div className="hostel-student-compact-card">
         <div className="hostel-student-compact-left">
           <div className="hostel-student-compact-avatar">
@@ -305,7 +189,7 @@ function HostelOverview() {
         </div>
       </div>
 
-      {/* ── STEP 2 & 3: Show ONLY the Allocated Hostel & Room OR No Allocation Message ── */}
+      {/* Show Allocated Hostel & Room OR No Allocation Message */}
       {!hasAllocation ? (
         <div className="hostel-no-allocation-card">
           <Building2 size={44} className="hostel-no-allocation-icon" />
@@ -383,7 +267,7 @@ function HostelOverview() {
               </div>
 
               {/* Hostel Rules */}
-              {hostelRules && hostelRules.length > 0 && (
+              {hostelRules.length > 0 && (
                 <div className="hostel-rules-block">
                   <span className="hostel-subheading">Key Rules & Curfew:</span>
                   <div className="hostel-rules-tags">
@@ -485,7 +369,7 @@ function HostelOverview() {
         </div>
       )}
 
-      {/* ── STEP 5: Preserved Live Hostel Notices & Advisories Section (Async Demonstration) ── */}
+      {/* Hostel Notices & Advisories Section */}
       <div className="hostel-notices-section">
         <div className="hostel-notices-header">
           <div className="hostel-notices-title-group">
@@ -499,62 +383,22 @@ function HostelOverview() {
               </p>
             </div>
           </div>
-
-          {!loadingNotices && !noticesError && (
-            <button
-              type="button"
-              className="hostel-notices-refresh-btn"
-              onClick={fetchNotices}
-              title="Refresh notices"
-            >
-              <RefreshCw size={13} />
-              <span>Refresh</span>
-            </button>
-          )}
         </div>
 
-        {/* 1. Loading State */}
-        {loadingNotices && (
-          <div className="hostel-notices-status-box">
-            <div className="app-loading-spinner hostel-notices-spinner" />
-            <p className="hostel-notices-status-text">
-              Fetching latest hostel notices & advisories...
-            </p>
+        {notices.length === 0 ? (
+          <div className="hostel-notices-empty-box">
+            <Bell size={24} className="hostel-notices-empty-icon" />
+            <p className="hostel-notices-empty-text">No hostel notices published yet</p>
           </div>
-        )}
-
-        {/* 2. Error State with Retry Button */}
-        {!loadingNotices && noticesError && (
-          <div className="hostel-notices-error-box">
-            <div className="hostel-notices-error-content">
-              <AlertCircle size={22} className="hostel-notices-error-icon" />
-              <div>
-                <p className="hostel-notices-error-title">Failed to Load Notices</p>
-                <p className="hostel-notices-error-desc">{noticesError}</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              className="hostel-notices-retry-btn"
-              onClick={fetchNotices}
-            >
-              <RefreshCw size={14} />
-              <span>Retry</span>
-            </button>
-          </div>
-        )}
-
-        {/* 3. Success State: 3 Notice Cards */}
-        {!loadingNotices && !noticesError && notices.length > 0 && (
+        ) : (
           <div className="hostel-notices-grid">
             {notices.map((notice) => (
               <div key={notice.id} className="hostel-notice-card">
                 <div className="hostel-notice-badge-row">
-                  <span className="hostel-notice-tag">{notice.category || `Notice #${notice.id}`}</span>
-                  <span className="hostel-notice-source">Hostel Advisory</span>
+                  <span className="hostel-notice-tag">{getNoticeBadgeLabel(notice.authorId)}</span>
                 </div>
                 <h3 className="hostel-notice-title">{notice.title}</h3>
-                <p className="hostel-notice-body">{notice.body}</p>
+                <p className="hostel-notice-body">{notice.description}</p>
               </div>
             ))}
           </div>

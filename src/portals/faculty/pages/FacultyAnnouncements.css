@@ -1,0 +1,47 @@
+/* Faculty Announcements Page Styles */
+
+.faculty-ann-filters {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 12px;
+}
+
+.faculty-ann-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.faculty-ann-desc {
+  font-size: 14px;
+  color: #cbd5e1;
+  line-height: 1.6;
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.faculty-ann-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  flex-wrap: wrap;
+}
+
+body.light-theme .faculty-ann-desc {
+  color: #334155;
+}
+
+body.light-theme .faculty-ann-footer {
+  border-top-color: #e2e8f0;
+}
+
+@media (max-width: 780px) {
+  .faculty-ann-filters {
+    grid-template-columns: 1fr;
+  }
+}
+

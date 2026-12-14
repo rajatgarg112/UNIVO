@@ -109,9 +109,29 @@ body.light-theme .submit-input-field {
   background: rgba(16, 185, 129, 0.15);
 }
 
-.status-badge.late {
-  color: #ef4444;
-  background: rgba(239, 68, 68, 0.12);
+.status-badge.closed {
+  color: #94a3b8;
+  background: rgba(148, 163, 184, 0.15);
+}
+
+.subject-badge-code {
+  opacity: 0.75;
+  font-size: 10px;
+}
+
+.assignment-feedback-preview {
+  font-size: 12px;
+  color: #10b981;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  line-height: 1.45;
+}
+
+.assignment-feedback-lbl {
+  font-weight: 700;
 }
 
 .assignment-title {
@@ -176,8 +196,13 @@ body.light-theme .submit-input-field {
   transition: opacity 0.2s ease, transform 0.1s ease;
 }
 
-.btn-toggle-status:hover {
+.btn-toggle-status:hover:not(:disabled) {
   opacity: 0.9;
+}
+
+.btn-toggle-status:disabled {
+  cursor: not-allowed;
+  opacity: 0.85;
 }
 
 .btn-toggle-status.pending-btn {
@@ -186,13 +211,18 @@ body.light-theme .submit-input-field {
 }
 
 .btn-toggle-status.submitted-btn {
-  background: rgba(245, 158, 11, 0.15);
-  color: #f59e0b;
+  background: rgba(6, 182, 212, 0.15);
+  color: #06b6d4;
 }
 
 .btn-toggle-status.graded-btn {
   background: rgba(215, 25, 32, 0.15);
   color: #D71920;
+}
+
+.btn-toggle-status.closed-btn {
+  background: rgba(148, 163, 184, 0.12);
+  color: #94a3b8;
 }
 
 /* View Details button on each assignment card */
@@ -633,6 +663,21 @@ body.light-theme .submit-input-field {
   font-size: 13px;
   font-style: italic;
   color: #cbd5e1;
+}
+
+.modal-sub-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #06b6d4;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  word-break: break-all;
+}
+
+.modal-sub-link:hover {
+  opacity: 0.85;
 }
 
 .modal-score-val {

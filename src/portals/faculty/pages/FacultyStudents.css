@@ -1,0 +1,110 @@
+/* Faculty Students Page Styles */
+
+.faculty-student-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.faculty-student-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(215, 25, 32, 0.16);
+  color: #E8333A;
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.faculty-student-name {
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.faculty-student-email {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+/* Modal content styling (Modal.css background is #1e293b in both themes) */
+.faculty-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  color: #e2e8f0;
+}
+
+.faculty-modal-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.faculty-modal-name {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0 0 4px;
+}
+
+.faculty-modal-sub {
+  font-size: 13px;
+  color: #94a3b8;
+}
+
+.faculty-modal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.faculty-modal-box {
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+
+.faculty-modal-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #94a3b8;
+  margin-bottom: 4px;
+}
+
+.faculty-modal-value {
+  font-size: 14px;
+  font-weight: 600;
+  color: #f8fafc;
+  word-break: break-word;
+}
+
+.faculty-skill-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+body.light-theme .faculty-student-name {
+  color: #0B1220;
+}
+
+body.light-theme .faculty-student-email {
+  color: #64748b;
+}
+
+@media (max-width: 560px) {
+  .faculty-modal-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

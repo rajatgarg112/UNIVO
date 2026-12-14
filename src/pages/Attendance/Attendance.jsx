@@ -1,21 +1,42 @@
-import React, { useState } from 'react';
-import initialAttendanceData from '../../data/attendance.json';
+import React, { useMemo, useState } from 'react';
 import { LayoutGrid, List } from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { useUniversityData } from '../../context/UniversityDataContext';
+import {
+  getSafeStudentAttendance,
+  getSubjectAttendanceStats,
+  getOverallAttendanceStats
+} from './attendanceStats';
 import './Attendance.css';
 
 const SEMESTERS = ['Semester 1', 'Semester 2', 'Semester 3', 'Semester 4', 'Semester 5', 'Semester 6'];
 const GRID_LEVELS = [0, 20, 40, 60, 80, 100];
 const MAX_BAR_HEIGHT = 180;
 
-/* Compact SVG Progress Ring Component */
+// Maps a subject's attendance percentage to table text and badge CSS classes.
+function getTableStatusInfo(pct) {
+  if (pct === null || pct === undefined) {
+    return { label: 'No records yet', colorClass: 'pct-empty', badgeClass: 'status-badge-empty' };
+  }
+  if (pct >= 75) {
+    return { label: 'Safe', colorClass: 'pct-safe', badgeClass: 'status-badge-safe' };
+  }
+  if (pct >= 65) {
+    return { label: 'Warning', colorClass: 'pct-warning', badgeClass: 'status-badge-warning' };
+  }
+  return { label: 'Danger', colorClass: 'pct-danger', badgeClass: 'status-badge-danger' };
+}
+
+// Renders a circular SVG progress ring showing the attendance percentage or a dash when empty.
 function ProgressRing({ percent, size = 56, strokeWidth = 5, status }) {
-  const safePercent = Math.min(100, Math.max(0, percent || 0));
+  const hasRecords = percent !== null && percent !== undefined;
+  const safePercent = hasRecords ? Math.min(100, Math.max(0, percent)) : 0;
   const radius = (size - strokeWidth * 2) / 2;
   const circumference = 2 * Math.PI * radius;
   const offset = circumference - (safePercent / 100) * circumference;
 
   const colorMap = { safe: '#10b981', warning: '#f59e0b', danger: '#ef4444' };
-  const color = colorMap[status] || '#D71920';
+  const color = hasRecords ? (colorMap[status] || '#D71920') : '#64748b';
 
   return (
     <div className="progress-ring-wrapper" style={{ width: size, height: size }}>
@@ -36,35 +57,26 @@ function ProgressRing({ percent, size = 56, strokeWidth = 5, status }) {
       </svg>
       <div className="progress-ring-text">
         <span className="progress-ring-percent" style={{ color }}>
-          {safePercent}%
+          {hasRecords ? `${safePercent}%` : '—'}
         </span>
       </div>
     </div>
   );
 }
 
-/* Subject Attendance Card Component */
+// Renders a single subject's attendance card with counts, status badge, and guidance text.
 function AttendanceCard({ subject }) {
-  const attended = subject.attended || subject.attendedClasses || 0;
-  const total = subject.total || subject.totalClasses || 0;
-  const missed = Math.max(0, total - attended);
-  const percent = total > 0 ? Math.round((attended / total) * 100) : 0;
-
-  let status = 'safe';
-  if (percent < 65) status = 'danger';
-  else if (percent < 75) status = 'warning';
-
+  const { attended, total, missed, percentage, status, needed75, canMiss } = subject;
+  const hasRecords = percentage !== null;
   const statusLabel = { safe: 'SAFE', warning: 'WARNING', danger: 'CRITICAL' }[status];
-  const needed75 = percent < 75 ? Math.max(0, Math.ceil((0.75 * total - attended) / 0.25)) : 0;
-  const canMiss = status === 'safe' ? Math.max(0, Math.floor((attended - 0.75 * total) / 0.75)) : 0;
 
   return (
-    <div className={`subject-attendance-card ${status}-card`}>
+    <div className={`subject-attendance-card ${hasRecords ? `${status}-card` : 'empty-card'}`}>
       <div className="sac-header">
         <div className="sac-header-left">
           <div className="sac-title-row">
             <h3 className="subject-name">{subject.name}</h3>
-            <span className={`status-badge-inline ${status}`}>{statusLabel}</span>
+            {hasRecords && <span className={`status-badge-inline ${status}`}>{statusLabel}</span>}
           </div>
           <div className="subject-faculty-row">
             <span className="code-pill">{subject.code}</span>
@@ -72,7 +84,7 @@ function AttendanceCard({ subject }) {
             <span>{subject.faculty}</span>
           </div>
         </div>
-        <ProgressRing percent={percent} size={54} status={status} />
+        <ProgressRing percent={percentage} size={54} status={status} />
       </div>
 
       <div className="sac-stats-row">
@@ -90,16 +102,17 @@ function AttendanceCard({ subject }) {
         </div>
       </div>
 
-      <div className={`sac-guidance-box ${status !== 'safe' ? 'warning-guidance' : ''}`}>
-        {status === 'safe' && <>You can miss <strong>{canMiss}</strong> more class{canMiss !== 1 ? 'es' : ''}</>}
-        {status === 'warning' && <>Attend <strong>{needed75}</strong> more class{needed75 !== 1 ? 'es' : ''} to reach 75%</>}
-        {status === 'danger' && <>Critical — attend <strong>{needed75}</strong> consecutive classes</>}
+      <div className={`sac-guidance-box ${hasRecords && status !== 'safe' ? 'warning-guidance' : ''}`}>
+        {!hasRecords && <>No records yet</>}
+        {hasRecords && status === 'safe' && <>You can miss <strong>{canMiss}</strong> more class{canMiss !== 1 ? 'es' : ''}</>}
+        {hasRecords && status === 'warning' && <>Attend <strong>{needed75}</strong> more class{needed75 !== 1 ? 'es' : ''} to reach 75%</>}
+        {hasRecords && status === 'danger' && <>Critical — attend <strong>{needed75}</strong> consecutive classes</>}
       </div>
     </div>
   );
 }
 
-/* Attendance Chart Component */
+// Renders the vertical bar chart comparing attendance percentages across subjects.
 function AttendanceChart({ data, title }) {
   const chartTitle = title || 'Subject-wise Attendance Distribution (Semester 6)';
 
@@ -130,14 +143,16 @@ function AttendanceChart({ data, title }) {
 
           <div className="chart-bars-row">
             {data?.labels?.map((label, idx) => {
-              const val = data?.datasets?.[0]?.data?.[idx] || 0;
-              const barHeightPx = Math.round((val / 100) * MAX_BAR_HEIGHT);
-              const isWarning = val < 75;
+              const val = data?.datasets?.[0]?.data?.[idx];
+              const hasRecords = val !== null && val !== undefined;
+              const barHeightPx = hasRecords ? Math.round((val / 100) * MAX_BAR_HEIGHT) : 0;
+              const isWarning = hasRecords && val < 75;
+              const valClass = !hasRecords ? 'empty-val' : isWarning ? 'warning-val' : 'safe-val';
 
               return (
                 <div key={label} className="chart-bar-item">
-                  <span className={`chart-bar-val ${isWarning ? 'warning-val' : 'safe-val'}`}>
-                    {val}%
+                  <span className={`chart-bar-val ${valClass}`}>
+                    {hasRecords ? `${val}%` : '—'}
                   </span>
                   <div
                     className={`chart-bar-fill ${isWarning ? 'bar-warning' : 'bar-safe'}`}
@@ -163,49 +178,52 @@ function AttendanceChart({ data, title }) {
   );
 }
 
+// Renders the Student Attendance portal page, merging Semester 6 baseline data with live faculty records.
 export default function Attendance() {
+  const { user } = useAuth();
+  const api = useUniversityData();
   const [selectedSemester, setSelectedSemester] = useState('Semester 6');
   const [viewMode, setViewMode] = useState('grid'); // 'grid' | 'table'
 
-  const subjects = initialAttendanceData.subjects || [];
+  // Only Semester 6 reads live daily attendance; earlier semesters show legacy baseline data only.
+  const isLiveSemester = selectedSemester === 'Semester 6';
 
-  // Summary Calculations
-  let totalClassesCount = 0;
-  let attendedClassesCount = 0;
+  const dailyRecords = useMemo(() => {
+    if (!isLiveSemester) {
+      return [];
+    }
+    return getSafeStudentAttendance(api, user?.id);
+  }, [api, user?.id, isLiveSemester]);
 
-  subjects.forEach((s) => {
-    totalClassesCount += s.attended !== undefined ? s.total : (s.totalClasses || 0);
-    attendedClassesCount += s.attended !== undefined ? s.attended : (s.attendedClasses || 0);
-  });
+  const subjects = useMemo(() => getSubjectAttendanceStats(dailyRecords), [dailyRecords]);
+  const overall = useMemo(() => getOverallAttendanceStats(subjects), [subjects]);
 
-  const missedClassesCount = Math.max(0, totalClassesCount - attendedClassesCount);
-  const subjectsTrackedCount = subjects.length;
-  const overallPercentage = totalClassesCount > 0 ? Math.round((attendedClassesCount / totalClassesCount) * 100) : 0;
-  const needed75Overall = overallPercentage < 75 ? Math.max(0, Math.ceil((0.75 * totalClassesCount - attendedClassesCount) / 0.25)) : 0;
+  const hasOverallRecords = overall.percentage !== null;
+  const overallColorClass = !hasOverallRecords
+    ? 'overall-empty'
+    : overall.percentage >= 75
+      ? 'overall-safe'
+      : overall.percentage >= 65
+        ? 'overall-warning'
+        : 'overall-danger';
+  const overallSubClass = !hasOverallRecords
+    ? ''
+    : overall.percentage >= 75
+      ? 'sub-safe'
+      : 'sub-warning';
 
-  const getStatus = (pct) => {
-    if (pct >= 75) return { label: 'Safe', colorClass: 'pct-safe', bg: 'rgba(16, 185, 129, 0.15)', color: '#10b981' };
-    if (pct >= 65) return { label: 'Warning', colorClass: 'pct-warning', bg: 'rgba(245, 158, 11, 0.15)', color: '#f59e0b' };
-    return { label: 'Danger', colorClass: 'pct-danger', bg: 'rgba(239, 68, 68, 0.15)', color: '#ef4444' };
-  };
+  const showBaselineNote = isLiveSemester && dailyRecords.length === 0;
 
-  const overallColorClass = overallPercentage >= 75 ? 'overall-safe' : overallPercentage >= 65 ? 'overall-warning' : 'overall-danger';
-  const overallSubClass = overallPercentage >= 75 ? 'sub-safe' : 'sub-warning';
-
-  // Chart Dataset
-  const chartData = {
+  // Chart dataset derived from the computed per-subject stats.
+  const chartData = useMemo(() => ({
     labels: subjects.map((s) => s.code),
     datasets: [
       {
         label: 'Attendance %',
-        data: subjects.map((s) => {
-          const att = s.attended !== undefined ? s.attended : (s.attendedClasses || 0);
-          const tot = s.total !== undefined ? s.total : (s.totalClasses || 0);
-          return tot > 0 ? Math.round((att / tot) * 100) : 0;
-        })
+        data: subjects.map((s) => s.percentage)
       }
     ]
-  };
+  }), [subjects]);
 
   return (
     <div className="attendance-page">
@@ -251,22 +269,32 @@ export default function Attendance() {
         </div>
       </div>
 
+      {showBaselineNote && (
+        <p className="attendance-baseline-note">
+          Showing semester baseline - no live daily records marked yet
+        </p>
+      )}
+
       {/* Summary Cards */}
       <div className="attendance-summary-grid">
         <div className="attendance-summary-card">
           <span className="summary-card-lbl">Overall Attendance</span>
           <span className={`summary-card-val ${overallColorClass}`}>
-            {overallPercentage}%
+            {hasOverallRecords ? `${overall.percentage}%` : 'No records yet'}
           </span>
           <span className={`summary-card-sub ${overallSubClass}`}>
-            {overallPercentage < 75 ? `Need ${needed75Overall} classes for 75%` : 'Status: Safe Standing'}
+            {!hasOverallRecords
+              ? 'No classes conducted yet'
+              : overall.percentage < 75
+                ? `Need ${overall.needed75} classes for 75%`
+                : 'Status: Safe Standing'}
           </span>
         </div>
 
         <div className="attendance-summary-card">
           <span className="summary-card-lbl">Classes Attended</span>
           <span className="summary-card-val attended-color">
-            {attendedClassesCount} <span className="summary-card-val-sub">/ {totalClassesCount}</span>
+            {overall.attended} <span className="summary-card-val-sub">/ {overall.total}</span>
           </span>
           <span className="summary-card-sub">Total Conducted</span>
         </div>
@@ -274,7 +302,7 @@ export default function Attendance() {
         <div className="attendance-summary-card">
           <span className="summary-card-lbl">Classes Missed</span>
           <span className="summary-card-val missed-color">
-            {missedClassesCount}
+            {overall.missed}
           </span>
           <span className="summary-card-sub">Total Absent Classes</span>
         </div>
@@ -282,7 +310,7 @@ export default function Attendance() {
         <div className="attendance-summary-card">
           <span className="summary-card-lbl">Subjects Tracked</span>
           <span className="summary-card-val tracked-color">
-            {subjectsTrackedCount}
+            {overall.subjectsTracked}
           </span>
           <span className="summary-card-sub">In {selectedSemester}</span>
         </div>
@@ -311,21 +339,20 @@ export default function Attendance() {
             </thead>
             <tbody>
               {subjects.map((subj) => {
-                const att = subj.attended !== undefined ? subj.attended : (subj.attendedClasses || 0);
-                const tot = subj.total !== undefined ? subj.total : (subj.totalClasses || 0);
-                const pct = tot > 0 ? Math.round((att / tot) * 100) : 0;
-                const statusInfo = getStatus(pct);
+                const statusInfo = getTableStatusInfo(subj.percentage);
 
                 return (
                   <tr key={subj.id || subj.code} className="attendance-tr">
                     <td className="attendance-td attendance-td-subject">{subj.name}</td>
                     <td className="attendance-td attendance-td-code">{subj.code}</td>
                     <td className="attendance-td attendance-td-faculty">{subj.faculty}</td>
-                    <td className="attendance-td attendance-td-attended">{att}</td>
-                    <td className="attendance-td attendance-td-total">{tot}</td>
-                    <td className={`attendance-td attendance-td-percent ${statusInfo.colorClass}`}>{pct}%</td>
+                    <td className="attendance-td attendance-td-attended">{subj.attended}</td>
+                    <td className="attendance-td attendance-td-total">{subj.total}</td>
+                    <td className={`attendance-td attendance-td-percent ${statusInfo.colorClass}`}>
+                      {subj.percentage !== null ? `${subj.percentage}%` : 'No records yet'}
+                    </td>
                     <td className="attendance-td">
-                      <span className={`attendance-status-badge status-badge-${statusInfo.label.toLowerCase()}`}>
+                      <span className={`attendance-status-badge ${statusInfo.badgeClass}`}>
                         {statusInfo.label}
                       </span>
                     </td>

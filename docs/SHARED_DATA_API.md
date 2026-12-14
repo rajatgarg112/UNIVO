@@ -17,6 +17,7 @@ Queries return copied arrays (unauthorized/invalid queries return []). Mutations
 - `deleteAssignment(id)`
 - `submitAssignment(data)`
 - `getSubmissions(assignmentId)`
+- `getStudentSubmissions(studentId)` — Students can read only their own submissions, including grade and feedback.
 - `evaluateSubmission(id, data)`
 - `getNotes()`
 - `createNote(data)`

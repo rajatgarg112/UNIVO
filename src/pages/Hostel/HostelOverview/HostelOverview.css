@@ -733,6 +733,25 @@ body.light-theme .hostel-empty-desc {
   color: #f8fafc;
 }
 
+/* ── Shared API Error Banner ── */
+.hostel-api-error-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.28);
+  border-radius: 12px;
+  color: #fca5a5;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.hostel-api-error-icon {
+  color: #f87171;
+  flex-shrink: 0;
+}
+
 /* Loading Box */
 .hostel-notices-status-box {
   display: flex;
@@ -814,6 +833,30 @@ body.light-theme .hostel-empty-desc {
 
 .hostel-notices-retry-btn:hover {
   background: #B5121B;
+}
+
+/* Empty Notices Box */
+.hostel-notices-empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 16px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px dashed rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  text-align: center;
+  gap: 10px;
+}
+
+.hostel-notices-empty-icon {
+  color: #64748b;
+}
+
+.hostel-notices-empty-text {
+  font-size: 13.5px;
+  color: #94a3b8;
+  margin: 0;
 }
 
 /* Success Notices Grid */
@@ -1658,6 +1701,29 @@ body.light-theme .hostel-notices-error-title {
 
 body.light-theme .hostel-notices-error-desc {
   color: #b91c1c;
+}
+
+body.light-theme .hostel-api-error-banner {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+body.light-theme .hostel-api-error-icon {
+  color: #dc2626;
+}
+
+body.light-theme .hostel-notices-empty-box {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+body.light-theme .hostel-notices-empty-icon {
+  color: #94a3b8;
+}
+
+body.light-theme .hostel-notices-empty-text {
+  color: #64748b;
 }
 
 
