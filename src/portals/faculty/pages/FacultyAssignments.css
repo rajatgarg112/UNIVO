@@ -1,0 +1,59 @@
+/* Faculty Assignments Page Styles */
+
+.faculty-asg-filters {
+  display: grid;
+  grid-template-columns: 2fr repeat(3, 1fr);
+  gap: 12px;
+}
+
+.faculty-asg-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.faculty-asg-desc {
+  font-size: 14px;
+  color: #cbd5e1;
+  line-height: 1.55;
+  margin: 0;
+}
+
+.faculty-asg-meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.faculty-asg-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  flex-wrap: wrap;
+}
+
+body.light-theme .faculty-asg-desc {
+  color: #334155;
+}
+
+body.light-theme .faculty-asg-footer {
+  border-top-color: #e2e8f0;
+}
+
+@media (max-width: 960px) {
+  .faculty-asg-filters {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .faculty-asg-filters,
+  .faculty-asg-meta {
+    grid-template-columns: 1fr;
+  }
+}
+

@@ -1,0 +1,91 @@
+/* Faculty Profile Page Styles */
+
+.faculty-profile-hero {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.faculty-profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.faculty-profile-name {
+  font-size: 22px;
+  font-weight: 800;
+  color: #f8fafc;
+  margin: 0 0 6px;
+}
+
+.faculty-profile-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.faculty-profile-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.faculty-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.faculty-form-field-full {
+  grid-column: 1 / -1;
+}
+
+.faculty-form-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #cbd5e1;
+}
+
+.faculty-form-error {
+  font-size: 12px;
+  color: #ef4444;
+  font-weight: 500;
+}
+
+.faculty-form-hint {
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.faculty-form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+  flex-wrap: wrap;
+}
+
+body.light-theme .faculty-profile-name {
+  color: #0B1220;
+}
+
+body.light-theme .faculty-form-label {
+  color: #334155;
+}
+
+body.light-theme .faculty-form-hint {
+  color: #64748b;
+}
+
+@media (max-width: 640px) {
+  .faculty-profile-form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
