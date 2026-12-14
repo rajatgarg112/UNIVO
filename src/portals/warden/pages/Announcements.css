@@ -1,0 +1,432 @@
+/* ==========================================================================
+   Warden Announcements Management — Scoped Styles (Dark & Light Theme Support)
+   ========================================================================== */
+
+.warden-ann-info-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: rgba(6, 182, 212, 0.08);
+  border: 1px solid rgba(6, 182, 212, 0.25);
+  color: #cbd5e1;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+body.light-theme .warden-ann-info-note {
+  background: rgba(6, 182, 212, 0.06);
+  color: #334155;
+}
+
+.warden-ann-info-note svg {
+  color: #06b6d4;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.warden-ann-banner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.warden-ann-banner.tone-success {
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.warden-ann-banner.tone-error {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.warden-ann-banner.tone-warning {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+body.light-theme .warden-ann-banner {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}
+
+body.light-theme .warden-ann-banner.tone-success {
+  background: rgba(16, 185, 129, 0.06);
+  border-color: rgba(16, 185, 129, 0.32);
+}
+
+body.light-theme .warden-ann-banner.tone-error {
+  background: rgba(239, 68, 68, 0.06);
+  border-color: rgba(239, 68, 68, 0.32);
+}
+
+body.light-theme .warden-ann-banner.tone-warning {
+  background: rgba(245, 158, 11, 0.07);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.warden-ann-banner-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.warden-ann-banner-title {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #f8fafc;
+  margin: 0 0 3px;
+}
+
+body.light-theme .warden-ann-banner-title {
+  color: #0B1220;
+}
+
+.warden-ann-banner-desc {
+  font-size: 13px;
+  color: #cbd5e1;
+  margin: 0;
+  line-height: 1.45;
+}
+
+body.light-theme .warden-ann-banner-desc {
+  color: #475569;
+}
+
+.warden-ann-banner-dismiss {
+  flex-shrink: 0;
+  padding: 4px;
+  border-radius: 6px;
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.warden-ann-banner-dismiss:hover {
+  color: #E8333A;
+  background: rgba(215, 25, 32, 0.1);
+}
+
+.warden-ann-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.warden-ann-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.warden-ann-search {
+  position: relative;
+  flex: 1.5;
+  min-width: 240px;
+  max-width: 380px;
+}
+
+.warden-ann-sort-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.warden-ann-sort-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+body.light-theme .warden-ann-sort-label {
+  color: #64748b;
+}
+
+.warden-ann-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.warden-ann-title-cell {
+  max-width: 360px;
+}
+
+.warden-ann-title-text {
+  display: block;
+  color: #f8fafc;
+  font-weight: 600;
+}
+
+body.light-theme .warden-ann-title-text {
+  color: #0B1220;
+}
+
+.warden-ann-desc-preview {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12.5px;
+  color: #94a3b8;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+body.light-theme .warden-ann-desc-preview {
+  color: #64748b;
+}
+
+.warden-ann-sub {
+  display: block;
+  font-size: 12px;
+  color: #94a3b8;
+  margin-top: 4px;
+}
+
+body.light-theme .warden-ann-sub {
+  color: #64748b;
+}
+
+.warden-ann-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.warden-ann-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #e2e8f0;
+  transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.warden-ann-icon-btn:hover {
+  border-color: rgba(215, 25, 32, 0.45);
+  background: rgba(215, 25, 32, 0.12);
+  color: #ffffff;
+}
+
+.warden-ann-icon-btn.danger:hover {
+  border-color: rgba(239, 68, 68, 0.5);
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+}
+
+body.light-theme .warden-ann-icon-btn {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+body.light-theme .warden-ann-icon-btn:hover {
+  background: rgba(215, 25, 32, 0.08);
+  border-color: rgba(215, 25, 32, 0.4);
+  color: #D71920;
+}
+
+body.light-theme .warden-ann-icon-btn.danger:hover {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.4);
+  color: #dc2626;
+}
+
+/* ── Modal Form & Details ── */
+.warden-ann-modal-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body.light-theme .warden-ann-modal-section {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.warden-ann-modal-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #e2e8f0;
+  white-space: pre-wrap;
+}
+
+body.light-theme .warden-ann-modal-text {
+  color: #0B1220;
+}
+
+.warden-ann-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.warden-ann-field-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+  color: #94a3b8;
+}
+
+body.light-theme .warden-ann-field-label {
+  color: #475569;
+}
+
+.warden-ann-required {
+  color: #E8333A;
+  margin-left: 4px;
+}
+
+.warden-ann-text-input {
+  width: 100%;
+  height: 40px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f8fafc;
+  font-size: 13.5px;
+  padding: 0 12px;
+  transition: border-color 0.2s ease;
+}
+
+.warden-ann-text-input:focus {
+  border-color: #D71920;
+}
+
+.warden-ann-text-input.has-error {
+  border-color: #ef4444;
+}
+
+body.light-theme .warden-ann-text-input {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0B1220;
+}
+
+.warden-ann-textarea {
+  width: 100%;
+  min-height: 104px;
+  resize: vertical;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
+  color: #f8fafc;
+  font-size: 13.5px;
+  padding: 12px;
+  line-height: 1.45;
+  transition: border-color 0.2s ease;
+}
+
+.warden-ann-textarea:focus {
+  border-color: #D71920;
+}
+
+body.light-theme .warden-ann-textarea {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0B1220;
+}
+
+.warden-ann-field-error {
+  font-size: 12px;
+  color: #ef4444;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.warden-ann-field-hint {
+  font-size: 12px;
+  color: #94a3b8;
+  line-height: 1.4;
+}
+
+body.light-theme .warden-ann-field-hint {
+  color: #64748b;
+}
+
+.warden-ann-visibility-warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(6, 182, 212, 0.08);
+  border: 1px solid rgba(6, 182, 212, 0.24);
+  color: #cbd5e1;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+body.light-theme .warden-ann-visibility-warn {
+  background: rgba(6, 182, 212, 0.06);
+  color: #334155;
+}
+
+.warden-ann-modal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-top: 6px;
+}
+
+.warden-ann-btn-danger {
+  background: #D71920;
+  border-color: #D71920;
+  color: #ffffff;
+}
+
+.warden-ann-btn-danger:hover:not(:disabled) {
+  background: #E8333A;
+  border-color: #E8333A;
+  color: #ffffff;
+}
+
+.warden-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (max-width: 680px) {
+  .warden-ann-search {
+    max-width: 100%;
+    min-width: 100%;
+  }
+}
