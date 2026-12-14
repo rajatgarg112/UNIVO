@@ -1,6 +1,16 @@
 # Student data migration and workflow activation
 
-The seven shared write gates remain opt-in. Profile edits and recipient notifications are active independently. The merged Student pages already call the shared service. Reading staged data does not prove that a workflow is ready for use.
+Existing installations require explicit review for each write gate. Profile edits and recipient notifications work independently. See the [workflow readiness report](WORKFLOW_READINESS.md) for browser evidence and outstanding dependencies.
+
+## Fresh demo
+
+Open the deployed demo over HTTPS (or use localhost) in a new profile and sign in with the demo buttons. Keep all roles on the same origin in that profile. No console setup is needed. Publish as Faculty first, then sign out and sign in as Student to see the work.
+
+Before React mounts, `src/main.jsx` calls `initializeFreshDemo` once. Only an entirely empty LocalStorage qualifies. Any key, including an old backup, a preference, an empty collection, disabled flags or malformed data, skips automatic activation. Never empty an existing installation to make it qualify.
+
+The initializer uses the operator's migration plan, checks for a fresh origin, no imports or issues, and the verified STU001 section A and CS301 references. It persists the seed envelope and calls `activateWorkflow` separately for `attendance`, `assignments` and `notes`. Each activation revalidates and creates a verified backup. Announcements, rooms, gate passes and complaints stay gated. The service on its own still enables nothing.
+
+If setup fails, inspect the reported error and current flags. A failure can leave earlier successful steps in place. An existing envelope prevents automatic retries. Review the remaining steps using the operator procedure. Neither `origin` nor `firstSeen` alone authorizes activation.
 
 ## Storage and recovery
 
@@ -34,7 +44,7 @@ Historical decisions need verified reviewer, reviewedAt and remarks. Resolutions
 
 ## Operator procedure
 
-Use a disposable copy first. Keep old builds and other tabs closed. Run the following in the Vite development origin's console. The maintenance module is separate from application startup. Do not run it on an unrelated origin.
+Use a disposable copy first. Keep old builds and other tabs closed. Run the following in the Vite development origin's console. The source import is for Vite development only. LocalStorage is scoped to scheme, host and port. A review on localhost cannot activate a deployed origin. For an existing deployment, arrange reviewed access to the same helpers on that origin before cutover.
 
 ```js
 const ops = await import('/src/services/workflowMigration.js')
@@ -48,6 +58,6 @@ console.log(preview.firstSeen, preview.profileIssues, preview.flags)
 2. Supply independently verified missing fields via `links[workflow][legacyId]`. For assignments use `{facultyId, classId, dueAt}` with a time and verified offset on the original date. For notes use `{facultyId, classId}`. Only FAC001, Dr. Priya Nair, CS301 and Computer Science semester 6 sections are mapped. Hostel records accept `{studentId, roomId, hostelId}` and documented decision fields. Confirm the original time zone of local travel times. Conflicting source fields block conversion. Do not guess values to make an import pass.
 3. Preview again with `ops.migrateLegacyData(localStorage, {links})`. After review, explicitly run `ops.migrateLegacyData(localStorage, {links, apply:true})` on the target copy. Check the returned backup key. This processes all eligible records together and leaves unresolved rows in their original archives. No notifications or flags are generated. Imported IDs prevent replays after edits or deletions. Keep archives frozen. New edits from old clients need separate review. Reload, repeat the preview and compare counts, ownership and references.
 4. Verify both ends of each workflow in isolated storage, including wrong-role denials, scope, notification isolation, reload and transitions. Confirm all legacy writers are retired. Agree on aggregate overlap with Tanvi. Check the Faculty and Warden coordination items in SHARED_DATA_API.md. Confirm room integrity before gate passes or complaints.
-5. Only after that review, Arnav can call `ops.activateWorkflow(localStorage, workflow, {verified:true})` for one of the seven exact gate names. The helper requires initialized shared data, repeats validation, backs up the flags, and merges just that boolean into `uv_shared_cutover`. Reload after activation. Leave unrelated flags alone. A repeat returns null. The app never calls this helper.
+5. Only after that review, Arnav can call `ops.activateWorkflow(localStorage, workflow, {verified:true})` for one of the seven exact gate names. The helper requires initialized shared data, repeats validation, backs up the flags, and merges just that boolean into `uv_shared_cutover`. Reload after activation. Leave unrelated flags alone. A repeat with the same successful checks returns null.
 
 A pending import or shared validation error blocks its workflow. If a legacy record has been explicitly reviewed and will remain archive-only, supply its individual report ID in the `archiveOnly` array alongside `verified:true` for that workflow. For example, an aggregate ID looks like `Semester 6/CS301`. Review all IDs individually. This cannot waive shared errors or unresolved room dependencies. Preserve the review decision with the backup. No waiver deletes a record or creates live attendance.

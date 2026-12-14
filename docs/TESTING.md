@@ -6,7 +6,7 @@ Use Node.js 26 (verified locally on 26.5.0) and npm. From the repository root, r
 
 | Command | What runs |
 | --- | --- |
-| `npm test` | All 47 Node tests followed by 16 Jest tests. A Node failure stops the command before Jest. Either runner can fail CI. |
+| `npm test` | All Node tests followed by Jest. A Node failure stops the command before Jest. Either runner can fail CI. |
 | `npm run test:node` | All existing Node tests, including Faculty date utilities. |
 | `npm run test:foundation` | Existing top-level tests in `tests/*.test.js`, excluding the Faculty file. |
 | `npm run test:react` | All Jest and React Testing Library suites in jsdom. |
