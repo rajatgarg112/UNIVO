@@ -7,6 +7,7 @@ const HostelOverview = lazy(() => import('./pages/HostelOverview'));
 const Rooms = lazy(() => import('./pages/Rooms'));
 const Residents = lazy(() => import('./pages/Residents'));
 const RoomAllocation = lazy(() => import('./pages/RoomAllocation'));
+const GatePasses = lazy(() => import('./pages/GatePasses'));
 const Settings = lazy(() => import('../shared/Settings'));
 
 export const wardenRoutes = [
@@ -16,7 +17,7 @@ export const wardenRoutes = [
   { path: 'rooms', title: 'Rooms Management', Component: Rooms },
   { path: 'residents', title: 'Residents', Component: Residents },
   { path: 'room-allocation', title: 'Room Allocation', Component: RoomAllocation },
-  { path: 'gate-passes', title: 'Gate Pass Requests', element: <Placeholder title="Gate Pass Requests" /> },
+  { path: 'gate-passes', title: 'Gate Pass Requests', Component: GatePasses },
   { path: 'complaints', title: 'Complaints', element: <Placeholder title="Complaints" /> },
   { path: 'announcements', title: 'Announcements', element: <Placeholder title="Announcements" /> },
   { path: 'settings', title: 'Settings', Component: Settings },
