@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Search, BookOpen, Calendar, MapPin, Hash, Eye,
+  Search, Compass, BookOpen, Calendar, MapPin, Hash, Eye,
   BookMarked, RotateCcw, AlertTriangle, X, Library as LibraryIcon
 } from 'lucide-react';
 import initialLibraryData from '../../data/library.json';
+import DiscoverBooks from './DiscoverBooks';
 import './Library.css';
 
 const STORAGE_KEY = 'uv_library_books_v1';
@@ -18,7 +19,7 @@ export default function Library() {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length >= 10) return parsed;
       }
-    } catch (e) {
+    } catch {
       // Fallback
     }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(initialLibraryData));
@@ -32,7 +33,7 @@ export default function Library() {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed)) return parsed;
       }
-    } catch (e) {
+    } catch {
       // Fallback
     }
     return [];
@@ -47,7 +48,7 @@ export default function Library() {
   }, [borrowings]);
 
   // ─── VIEW, SEARCH & FILTER STATE ──────────────────────────────────────────
-  const [activeView, setActiveView] = useState('catalog'); // 'catalog' | 'borrowings'
+  const [activeView, setActiveView] = useState('catalog'); // 'catalog' | 'borrowings' | 'discover'
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -217,19 +218,31 @@ export default function Library() {
       <div className="library-view-tabs">
         <button
           className={`library-tab-btn ${activeView === 'catalog' ? 'active' : ''}`}
+          aria-pressed={activeView === 'catalog'}
           onClick={() => setActiveView('catalog')}
         >
-          <BookOpen size={14} style={{ marginRight: 6, verticalAlign: 'middle' }} />
+          <BookOpen size={14} aria-hidden="true" />
           Book Catalog
         </button>
         <button
           className={`library-tab-btn ${activeView === 'borrowings' ? 'active' : ''}`}
+          aria-pressed={activeView === 'borrowings'}
           onClick={() => setActiveView('borrowings')}
         >
-          <BookMarked size={14} style={{ marginRight: 6, verticalAlign: 'middle' }} />
+          <BookMarked size={14} aria-hidden="true" />
           My Borrowings ({myBorrowedCount})
         </button>
+        <button
+          className={`library-tab-btn ${activeView === 'discover' ? 'active' : ''}`}
+          aria-pressed={activeView === 'discover'}
+          onClick={() => setActiveView('discover')}
+        >
+          <Compass size={14} aria-hidden="true" />
+          Discover Books
+        </button>
       </div>
+
+      {activeView === 'discover' && <DiscoverBooks />}
 
       {/* ══════════════════════════════════════════════════════════════════════ */}
       {/* ── CATALOG VIEW ── */}
