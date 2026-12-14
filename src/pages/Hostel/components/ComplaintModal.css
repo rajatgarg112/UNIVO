@@ -202,6 +202,11 @@ body.light-theme .hostel-complaint-form .form-input.error {
   appearance: auto;
 }
 
+.hostel-form-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .hostel-form-select option {
   background: #0e1726;
   color: #f8fafc;

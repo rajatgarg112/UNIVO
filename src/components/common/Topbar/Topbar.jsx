@@ -18,16 +18,43 @@ import {
 import { useAuth } from '../../../context/AuthContext';
 import { useNotifications } from '../../../context/NotificationContext';
 import { useTheme } from '../../../context/ThemeContext';
+import { useUniversityData } from '../../../context/UniversityDataContext';
 
 // Import seed data for global search indexing
 import initialStudents from '../../../data/students.json';
-import initialAssignments from '../../../data/assignments.json';
-import initialNotes from '../../../data/notes.json';
 import initialLibrary from '../../../data/library.json';
 import initialClubs from '../../../data/clubs.json';
 import initialEvents from '../../../data/events.json';
 import './Topbar.css';
 import { getNavigation, getPageTitle } from '../../../portals/registry';
+
+// Safely reads notes from the shared data API, returning an empty array when unavailable or on error.
+function getSafeNotes(api) {
+  if (!api || api.error || typeof api.getNotes !== 'function') {
+    return [];
+  }
+
+  try {
+    const records = api.getNotes();
+    return Array.isArray(records) ? records : [];
+  } catch {
+    return [];
+  }
+}
+
+// Safely reads student assignments from the shared data API, returning an empty array when unavailable or on error.
+function getSafeStudentAssignments(api, userId) {
+  if (!api || api.error || !userId || typeof api.getStudentAssignments !== 'function') {
+    return [];
+  }
+
+  try {
+    const records = api.getStudentAssignments(userId);
+    return Array.isArray(records) ? records : [];
+  } catch {
+    return [];
+  }
+}
 
 const Topbar = ({ isCollapsed, onToggle }) => {
   const location = useLocation();
@@ -35,6 +62,7 @@ const Topbar = ({ isCollapsed, onToggle }) => {
   const { user, logout } = useAuth();
   const { unreadCount } = useNotifications();
   const { isDark, toggleTheme } = useTheme();
+  const api = useUniversityData();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -89,8 +117,8 @@ const Topbar = ({ isCollapsed, onToggle }) => {
     };
 
     const students = getLocalOrSeed('uv_students_data', initialStudents);
-    const assignments = getLocalOrSeed('uv_assignments_local_v1', initialAssignments);
-    const notes = getLocalOrSeed('uv_notes_hub_v2', initialNotes);
+    const assignments = getSafeStudentAssignments(api, user?.id);
+    const notes = getSafeNotes(api);
 
     // 1. Students
     students.forEach((s) => {
@@ -101,15 +129,22 @@ const Topbar = ({ isCollapsed, onToggle }) => {
 
     // 2. Assignments
     assignments.forEach((a) => {
-      if ((a.title && a.title.toLowerCase().includes(q)) || (a.subject && a.subject.toLowerCase().includes(q))) {
-        results.push({ id: `asgn_${a.id}`, title: a.title, subtitle: `Subject: ${a.subject} • Status: ${a.status}`, category: 'Assignments', path: '/student/assignments', icon: <FileText size={14} /> });
+      if (
+        (a.title && a.title.toLowerCase().includes(q)) ||
+        (a.subjectId && a.subjectId.toLowerCase().includes(q))
+      ) {
+        results.push({ id: `asgn_${a.id}`, title: a.title, subtitle: `Subject: ${a.subjectId || ''} • Status: ${a.status}`, category: 'Assignments', path: '/student/assignments', icon: <FileText size={14} /> });
       }
     });
 
     // 3. Notes Hub
     notes.forEach((n) => {
-      if ((n.title && n.title.toLowerCase().includes(q)) || (n.subject && n.subject.toLowerCase().includes(q))) {
-        results.push({ id: `nt_${n.id}`, title: n.title, subtitle: `Subject: ${n.subject} • ${n.type}`, category: 'Notes Resource', path: '/student/notes', icon: <FileText size={14} /> });
+      if (
+        (n.title && n.title.toLowerCase().includes(q)) ||
+        (n.subjectId && n.subjectId.toLowerCase().includes(q)) ||
+        (n.description && n.description.toLowerCase().includes(q))
+      ) {
+        results.push({ id: `nt_${n.id}`, title: n.title, subtitle: `Subject: ${n.subjectId || ''}`, category: 'Notes Resource', path: '/student/notes', icon: <FileText size={14} /> });
       }
     });
 
@@ -137,7 +172,7 @@ const Topbar = ({ isCollapsed, onToggle }) => {
 
     setSearchResults(results.slice(0, 8));
     setIsSearchOpen(true);
-  }, [searchQuery, user?.role]);
+  }, [searchQuery, user?.role, user?.id, api]);
 
   const handleResultClick = (path) => {
     setIsSearchOpen(false);

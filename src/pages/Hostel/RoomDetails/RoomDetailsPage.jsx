@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import {
   Building2,
@@ -11,9 +11,22 @@ import {
   AlertCircle,
   Wrench,
 } from 'lucide-react';
-import initialRooms from '../../../data/hostelRooms.json';
-import initialBlocks from '../../../data/hostelBlocks.json';
+import { useUniversityData } from '../../../context/UniversityDataContext';
 import './RoomDetailsPage.css';
+
+// Safely calls a shared API query method and returns an array, or [] if unavailable or on error.
+function readSharedList(api, methodName) {
+  if (!api || api.error || typeof api[methodName] !== 'function') {
+    return [];
+  }
+
+  try {
+    const result = api[methodName]();
+    return Array.isArray(result) ? result : [];
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Helper to determine badge CSS class and icon based on room status
@@ -52,9 +65,13 @@ function RoomDetailsPage() {
   // Read dynamic parameter from the route URL
   const { roomId } = useParams();
   const navigate = useNavigate();
+  const api = useUniversityData();
+
+  const rooms = useMemo(() => readSharedList(api, 'getRooms'), [api]);
+  const blocks = useMemo(() => readSharedList(api, 'getHostelBlocks'), [api]);
 
   // Find room by id (e.g. rm-alpha-101) or roomNumber (e.g. A-101)
-  const room = initialRooms.find(
+  const room = rooms.find(
     (r) =>
       r.id === roomId ||
       r.roomNumber?.toLowerCase() === roomId?.toLowerCase()
@@ -85,7 +102,7 @@ function RoomDetailsPage() {
   }
 
   // Find block details for additional warden and facility information
-  const blockData = initialBlocks.find((b) => b.id === room.blockId);
+  const blockData = blocks.find((b) => b.id === room.blockId);
   const statusInfo = getStatusBadge(room.status);
 
   return (
@@ -243,7 +260,7 @@ function RoomDetailsPage() {
             onClick={() => navigate('/hostel')}
           >
             <ArrowLeft size={16} />
-            Back to All Rooms
+            Back to Hostel Overview
           </button>
 
           <Link to="/hostel/requests" className="room-action-btn-primary">

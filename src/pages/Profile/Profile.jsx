@@ -1,10 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   Award, BookOpen, Check, CheckCircle2, Circle, Code, Edit3, FileText,
   Globe, GraduationCap, Home, Link2, Mail, MapPin, Phone, X
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { useUniversityData } from '../../context/UniversityDataContext';
 import initialStudents from '../../data/students.json';
+import {
+  getSafeStudentAttendance,
+  getSubjectAttendanceStats,
+  getOverallAttendanceStats
+} from '../Attendance/attendanceStats';
 import './Profile.css';
 
 const getSavedData = (key, fallback) => {
@@ -67,10 +73,11 @@ function SimpleListCard({ icon: Icon, color, title, items, emptyText }) {
   );
 }
 
+// Renders the Student Profile page with live Semester 6 attendance in Academic Overview.
 export default function Profile() {
   const { user, updateUser } = useAuth();
+  const api = useUniversityData();
   const [studentsList, setStudentsList] = useState(() => getSavedData('uv_students_data', initialStudents));
-  const [attendancePercentage, setAttendancePercentage] = useState(85.3);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [successToast, setSuccessToast] = useState(false);
   const [formData, setFormData] = useState({
@@ -83,23 +90,24 @@ export default function Profile() {
 
   const currentStudent = studentsList.find(s => s.id === (user?.id || 'STU001')) || studentsList[0];
 
-  useEffect(() => {
-    const attMap = getSavedData('uv_attendance_data_v2', null);
-    if (!attMap) return;
+  // Only Semester 6 reads live daily attendance; other semesters keep baseline data only.
+  const isSemester6 = Number(currentStudent?.semester ?? 6) === 6;
 
-    const semester = String(currentStudent?.semester || '6');
-    const semKey = semester.startsWith('Semester') ? semester : `Semester ${semester}`;
-    const subjects = attMap[semKey] || attMap['Semester 6'] || Object.values(attMap)[0] || [];
+  const dailyRecords = useMemo(() => {
+    if (!isSemester6) {
+      return [];
+    }
+    return getSafeStudentAttendance(api, user?.id);
+  }, [api, user?.id, isSemester6]);
 
-    let total = 0;
-    let attended = 0;
-    subjects.forEach(subject => {
-      total += subject.attendedClasses ?? subject.totalClasses ?? subject.total ?? 0;
-      attended += subject.attendedClasses ?? subject.attended ?? 0;
-    });
+  const overallAttendance = useMemo(() => {
+    const subjectStats = getSubjectAttendanceStats(dailyRecords);
+    return getOverallAttendanceStats(subjectStats);
+  }, [dailyRecords]);
 
-    if (total) setAttendancePercentage(Number(((attended / total) * 100).toFixed(1)));
-  }, [currentStudent?.semester]);
+  const attendanceDisplay = overallAttendance.exactPercentage !== null
+    ? `${overallAttendance.exactPercentage}%`
+    : 'No records yet';
 
   const openModal = () => {
     setFormData({
@@ -195,7 +203,7 @@ export default function Profile() {
           <Card icon={GraduationCap} color="#D71920" title="Academic Overview">
             <div className="academic-info-grid">
               <InfoBox label="Current CGPA" value={currentStudent.cgpa} className="acad-color-cgpa" />
-              <InfoBox label="Attendance" value={`${attendancePercentage}%`} className="acad-color-att" />
+              <InfoBox label="Attendance" value={attendanceDisplay} className="acad-color-att" />
               <InfoBox label="Semester" value={`Semester ${currentStudent.semester}`} />
               <InfoBox label="Section" value={`Section ${currentStudent.section || 'A'}`} />
               <InfoBox label="Academic Year" value={`Year ${currentStudent.year || '3'}`} />
@@ -255,8 +263,8 @@ export default function Profile() {
                 </ContactItem>
               )}
 
-              {currentStudent.hostelRoom && (
-                <ContactItem icon={Home} color="#D71920" label="Hostel Accommodation" value={`Room ${currentStudent.hostelRoom}`} />
+              {((!api?.error && api?.getRooms?.()[0]?.roomNumber) || currentStudent.hostelRoom) && (
+                <ContactItem icon={Home} color="#D71920" label="Hostel Accommodation" value={`Room ${(!api?.error && api?.getRooms?.()[0]?.roomNumber) || currentStudent.hostelRoom}`} />
               )}
 
               <div className="contact-item-row contact-bio-box">

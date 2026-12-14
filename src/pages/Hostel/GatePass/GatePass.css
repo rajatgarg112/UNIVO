@@ -284,6 +284,18 @@ body.light-theme .gate-pass-type-pill.night-out {
   border: 1px solid rgba(239, 68, 68, 0.3);
 }
 
+.gate-pass-status-returned {
+  background: rgba(56, 189, 248, 0.15);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.3);
+}
+
+.gate-pass-status-cancelled {
+  background: rgba(148, 163, 184, 0.15);
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
 body.light-theme .gate-pass-status-approved {
   background: #dcfce7;
   color: #15803d;
@@ -300,6 +312,18 @@ body.light-theme .gate-pass-status-rejected {
   background: #fee2e2;
   color: #b91c1c;
   border-color: #fecaca;
+}
+
+body.light-theme .gate-pass-status-returned {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #bae6fd;
+}
+
+body.light-theme .gate-pass-status-cancelled {
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #cbd5e1;
 }
 
 /* Card Body */
@@ -706,10 +730,32 @@ body.light-theme .gate-pass-modal-form .form-label {
   color: #f8fafc;
 }
 
+.gate-pass-modal-form .form-input[type="date"],
+.gate-pass-modal-form .form-input[type="time"],
+.gate-pass-modal-form .form-input[type="datetime-local"] {
+  appearance: auto;
+  -webkit-appearance: auto;
+  color-scheme: dark;
+  cursor: pointer;
+}
+
+.gate-pass-modal-form .form-input[type="date"]::-webkit-calendar-picker-indicator,
+.gate-pass-modal-form .form-input[type="time"]::-webkit-calendar-picker-indicator,
+.gate-pass-modal-form .form-input[type="datetime-local"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.85;
+}
+
 body.light-theme .gate-pass-modal-form .form-input {
   background: #f8fafc;
   border-color: #cbd5e1;
   color: #0f172a;
+}
+
+body.light-theme .gate-pass-modal-form .form-input[type="date"],
+body.light-theme .gate-pass-modal-form .form-input[type="time"],
+body.light-theme .gate-pass-modal-form .form-input[type="datetime-local"] {
+  color-scheme: light;
 }
 
 body.light-theme .gate-pass-modal-form .form-input::placeholder {

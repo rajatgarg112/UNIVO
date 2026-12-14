@@ -14,6 +14,7 @@ import {
   Sparkles,
   AlertCircle,
   FileCheck2,
+  Timer,
 } from 'lucide-react';
 import initialEvents from '../../data/events.json';
 import initialClubs from '../../data/clubs.json';
@@ -23,9 +24,11 @@ import Toast from '../../components/ui/Toast/Toast';
 import EventRegistrationForm from '../../components/events/EventRegistrationForm';
 import useEventRegistrations from '../../hooks/useEventRegistrations';
 import { useNotifications } from '../../context/NotificationContext';
+import useCountdown from './useCountdown';
 import './EventDetails.css';
 
-const getCategoryVariant = (category) => {
+// Maps an event category name to its Badge color variant.
+function getCategoryVariant(category) {
   switch (category) {
     case 'Technical':
       return 'info';
@@ -40,12 +43,95 @@ const getCategoryVariant = (category) => {
     default:
       return 'default';
   }
-};
+}
+
+// Returns the seat progress bar color based on percentage filled (green < 60%, amber < 90%, red >= 90%).
+function getSeatFillColor(fillPercentage) {
+  if (fillPercentage < 60) {
+    return '#10b981';
+  }
+  if (fillPercentage < 90) {
+    return '#f59e0b';
+  }
+  return '#ef4444';
+}
+
+// Pads single-digit countdown units with a leading zero for consistent display.
+function padUnit(value) {
+  return String(value).padStart(2, '0');
+}
+
+// Renders the live deadline countdown boxes or "Registration closed" once the deadline has passed.
+function DeadlineCountdownWidget({ countdown, isPast }) {
+  if (isPast || countdown.isExpired) {
+    return (
+      <div className="deadline-countdown-box closed">
+        <AlertTriangle size={15} />
+        <span>Registration closed</span>
+      </div>
+    );
+  }
+
+  return (
+    <div className={`deadline-countdown-box ${countdown.isClosingSoon ? 'urgent' : ''}`}>
+      <div className="countdown-box-header">
+        <span className="countdown-box-label">
+          <Timer size={14} /> Deadline Countdown
+        </span>
+        {countdown.isClosingSoon && (
+          <span className="closing-soon-pill">Closing soon</span>
+        )}
+      </div>
+
+      <div className="countdown-units-grid">
+        <div className="countdown-unit-item">
+          <span className="countdown-unit-value">{countdown.days}</span>
+          <span className="countdown-unit-name">Days</span>
+        </div>
+        <div className="countdown-unit-item">
+          <span className="countdown-unit-value">{padUnit(countdown.hours)}</span>
+          <span className="countdown-unit-name">Hours</span>
+        </div>
+        <div className="countdown-unit-item">
+          <span className="countdown-unit-value">{padUnit(countdown.minutes)}</span>
+          <span className="countdown-unit-name">Mins</span>
+        </div>
+        <div className="countdown-unit-item">
+          <span className="countdown-unit-value">{padUnit(countdown.seconds)}</span>
+          <span className="countdown-unit-name">Secs</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Renders the seat-fill progress bar and "X / Y seats filled" count with green/amber/red fill colors.
+function SeatFillWidget({ filledSeats, totalSeats, fillPercentage, seatFillColor }) {
+  return (
+    <div className="action-seats-widget">
+      <div className="seats-label-row">
+        <span>Seat Capacity</span>
+        <strong>
+          {filledSeats} / {totalSeats} seats filled
+        </strong>
+      </div>
+      <div className="seats-progress-track">
+        <div
+          className="seats-progress-indicator"
+          style={{
+            width: `${Math.round(fillPercentage)}%`,
+            background: seatFillColor,
+          }}
+        />
+      </div>
+    </div>
+  );
+}
 
 /**
  * Page 4: Event Details (/events/:eventId)
- * Dynamic event details view featuring seats tracking, agenda timeline,
- * validated registration modal, registration pass rendering, and LocalStorage sync.
+ * Dynamic event details view featuring seat-fill progress, live countdown,
+ * validated registration/waitlist modal, digital pass rendering, and LocalStorage sync.
  */
 const EventDetails = () => {
   const { eventId } = useParams();
@@ -57,9 +143,16 @@ const EventDetails = () => {
   const [toast, setToast] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Custom registrations hook
-  const { getRegistration, registerForEvent, cancelRegistration } =
-    useEventRegistrations();
+  // Custom registrations and waitlist hook
+  const {
+    getRegistration,
+    getWaitlistEntry,
+    getWaitlistPosition,
+    registerForEvent,
+    joinWaitlist,
+    cancelRegistration,
+    leaveWaitlist,
+  } = useEventRegistrations();
   const { addNotification } = useNotifications();
 
   // Locate the target event
@@ -70,7 +163,9 @@ const EventDetails = () => {
     ? initialClubs.find((c) => c.id === event.organiserClubId) || null
     : null;
 
-  // Sync window title and scroll to top
+  const countdown = useCountdown(event?.registrationDeadline);
+
+  // Syncs the document title and scrolls to the top when the viewed event changes.
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (event) {
@@ -80,10 +175,13 @@ const EventDetails = () => {
     }
   }, [event]);
 
-  // Registration state for this event
+  // Registration & waitlist state for this event
   const registeredInfo = event ? getRegistration(event.id) : null;
+  const waitlistEntry = event ? getWaitlistEntry(event.id) : null;
+  const waitlistPosition = event ? getWaitlistPosition(event.id) : null;
 
   const currentlyRegistered = Boolean(registeredInfo);
+  const currentlyWaitlisted = Boolean(waitlistEntry);
 
   // Lifecycle calculations
   const now = new Date();
@@ -91,27 +189,22 @@ const EventDetails = () => {
     event?.status === 'Past' ||
     (event && new Date(`${event.date}T23:59:59`) < now);
 
-  const deadlinePassed =
-    event && new Date(`${event.registrationDeadline}T23:59:59`) < now;
+  const deadlinePassed = countdown.isExpired;
 
-  const seatsLeft = event
-    ? Math.max(0, event.totalSeats - event.registeredSeats - (currentlyRegistered ? 1 : 0))
+  const totalSeats = event?.totalSeats || 0;
+  const filledSeats = event
+    ? Math.min(totalSeats, (event.registeredSeats || 0) + (currentlyRegistered ? 1 : 0))
     : 0;
-  const isSoldOut = seatsLeft === 0;
+  const fillPercentage = totalSeats > 0 ? Math.min(100, (filledSeats / totalSeats) * 100) : 0;
+  const seatFillColor = getSeatFillColor(fillPercentage);
+  const isSoldOut = event ? filledSeats >= totalSeats : false;
 
-  // ── Handlers ──
+  // Validates event state and opens the modal for either seat registration or joining the waitlist.
   const handleOpenRegister = () => {
     if (isPast || deadlinePassed) {
       setToast({
         message: 'Registration is closed for this event.',
         type: 'error',
-      });
-      return;
-    }
-    if (isSoldOut) {
-      setToast({
-        message: 'This event has reached full seating capacity.',
-        type: 'warning',
       });
       return;
     }
@@ -122,14 +215,24 @@ const EventDetails = () => {
       });
       return;
     }
+    if (currentlyWaitlisted) {
+      setToast({
+        message: `You are already on the waitlist at position #${waitlistPosition}.`,
+        type: 'info',
+      });
+      return;
+    }
     setIsRegisterModalOpen(true);
   };
 
+  // Handles form submission for either confirmed registration or waitlist signup depending on seat availability.
   const handleFormSubmit = (formData) => {
     setIsSubmitting(true);
-    // Simulate quick validation and LocalStorage persistence
+
     setTimeout(() => {
-      const res = registerForEvent(event, formData);
+      const res = isSoldOut
+        ? joinWaitlist(event, formData)
+        : registerForEvent(event, formData);
       setIsSubmitting(false);
 
       if (res.success) {
@@ -137,11 +240,19 @@ const EventDetails = () => {
         setToast({ message: res.message, type: 'success' });
 
         try {
-          addNotification({
-            title: `Pass Confirmed: ${event.title}`,
-            message: `Your registration pass is confirmed. Ticket ID: ${res.registration?.ticketId}.`,
-            type: 'event',
-          });
+          if (isSoldOut) {
+            addNotification({
+              title: `Waitlist Joined: ${event.title}`,
+              message: `You are #${res.position} on the waitlist.`,
+              type: 'event',
+            });
+          } else {
+            addNotification({
+              title: `Pass Confirmed: ${event.title}`,
+              message: `Your registration pass is confirmed. Ticket ID: ${res.registration?.ticketId}.`,
+              type: 'event',
+            });
+          }
         } catch {
           // Notification context optional safety
         }
@@ -151,9 +262,12 @@ const EventDetails = () => {
     }, 300);
   };
 
+  // Cancels the user's confirmed registration or removes them from the waitlist when confirmed in the modal.
   const handleConfirmCancel = () => {
     if (!event) return;
-    const res = cancelRegistration(event.id, event.title);
+    const res = currentlyWaitlisted
+      ? leaveWaitlist(event.id, event.title)
+      : cancelRegistration(event.id, event.title);
     setIsCancelModalOpen(false);
     setToast({ message: res.message, type: 'info' });
   };
@@ -214,9 +328,19 @@ const EventDetails = () => {
             </Badge>
             <span className="event-hero-fee">Free Admission</span>
 
+            {!isPast && countdown.isClosingSoon && (
+              <span className="hero-status-pill closing-soon">
+                <Timer size={13} /> Closing soon
+              </span>
+            )}
+
             {currentlyRegistered ? (
               <span className="hero-status-pill registered">
                 <CheckCircle2 size={13} /> Registered
+              </span>
+            ) : currentlyWaitlisted ? (
+              <span className="hero-status-pill waitlisted">
+                <Users size={13} /> Waitlist #{waitlistPosition}
               </span>
             ) : isPast ? (
               <span className="hero-status-pill concluded">
@@ -224,10 +348,10 @@ const EventDetails = () => {
               </span>
             ) : deadlinePassed ? (
               <span className="hero-status-pill deadline">
-                <AlertTriangle size={13} /> Registration Closed
+                <AlertTriangle size={13} /> Registration closed
               </span>
             ) : isSoldOut ? (
-              <span className="hero-status-pill full">Sold Out</span>
+              <span className="hero-status-pill full">Full • Waitlist Open</span>
             ) : (
               <span className="hero-status-pill open">Registration Active</span>
             )}
@@ -328,9 +452,8 @@ const EventDetails = () => {
           </section>
         </div>
 
-        {/* Right Column: Registration Card or Pass / Action Widget */}
+        {/* Right Column: Registration Card, Waitlist Card, or Digital Pass */}
         <aside className="event-details-sidebar">
-          {/* When Registered: Digital Ticket Pass Card */}
           {currentlyRegistered ? (
             <div className="event-pass-card">
               <div className="pass-card-top">
@@ -370,6 +493,18 @@ const EventDetails = () => {
                   </div>
                 </div>
 
+                {!isPast && (
+                  <div className="pass-status-metrics">
+                    <SeatFillWidget
+                      filledSeats={filledSeats}
+                      totalSeats={totalSeats}
+                      fillPercentage={fillPercentage}
+                      seatFillColor={seatFillColor}
+                    />
+                    <DeadlineCountdownWidget countdown={countdown} isPast={isPast} />
+                  </div>
+                )}
+
                 <div className="pass-guideline-box">
                   <FileCheck2 size={16} className="pass-guideline-icon" />
                   <p>
@@ -389,8 +524,58 @@ const EventDetails = () => {
                 </button>
               </div>
             </div>
+          ) : currentlyWaitlisted ? (
+            <div className="event-waitlist-card">
+              <div className="waitlist-card-top">
+                <div className="waitlist-badge">
+                  <Users size={16} />
+                  <span>Event Waitlist</span>
+                </div>
+                <span className="waitlist-status-pill">Active</span>
+              </div>
+
+              <div className="waitlist-position-box">
+                <span className="waitlist-position-label">Your Waitlist Position</span>
+                <span className="waitlist-position-number">#{waitlistPosition}</span>
+              </div>
+
+              <div className="pass-details-grid">
+                <div>
+                  <span className="pass-info-label">Student</span>
+                  <span className="pass-info-val">{waitlistEntry.studentName}</span>
+                </div>
+                <div>
+                  <span className="pass-info-label">Roll Number</span>
+                  <span className="pass-info-val">{waitlistEntry.rollNo}</span>
+                </div>
+              </div>
+
+              {!isPast && (
+                <>
+                  <SeatFillWidget
+                    filledSeats={filledSeats}
+                    totalSeats={totalSeats}
+                    fillPercentage={fillPercentage}
+                    seatFillColor={seatFillColor}
+                  />
+                  <DeadlineCountdownWidget countdown={countdown} isPast={isPast} />
+                </>
+              )}
+
+              <p className="action-guarantee-note">
+                You will be notified immediately if a seat opens up before the deadline.
+              </p>
+
+              <button
+                type="button"
+                className="btn-cancel-registration"
+                onClick={() => setIsCancelModalOpen(true)}
+              >
+                Leave Waitlist
+              </button>
+            </div>
           ) : (
-            /* When Not Registered: Registration Action Card */
+            /* When Not Registered or Waitlisted: Registration Action Card */
             <div className="event-action-card">
               <h3 className="action-card-title">Event Registration</h3>
 
@@ -412,23 +597,15 @@ const EventDetails = () => {
                 </div>
 
                 {!isPast && (
-                  <div className="action-seats-widget">
-                    <div className="seats-label-row">
-                      <span>Available Seats</span>
-                      <strong>
-                        {seatsLeft} / {event.totalSeats}
-                      </strong>
-                    </div>
-                    <div className="seats-progress-track">
-                      <div
-                        className="seats-progress-indicator"
-                        style={{
-                          width: `${Math.min(100, Math.round(((event.totalSeats - seatsLeft) / event.totalSeats) * 100))}%`,
-                          background: seatsLeft < 20 ? '#ef4444' : '#10b981',
-                        }}
-                      />
-                    </div>
-                  </div>
+                  <>
+                    <SeatFillWidget
+                      filledSeats={filledSeats}
+                      totalSeats={totalSeats}
+                      fillPercentage={fillPercentage}
+                      seatFillColor={seatFillColor}
+                    />
+                    <DeadlineCountdownWidget countdown={countdown} isPast={isPast} />
+                  </>
                 )}
               </div>
 
@@ -439,11 +616,15 @@ const EventDetails = () => {
                 </button>
               ) : deadlinePassed ? (
                 <button type="button" className="btn-register-action disabled" disabled>
-                  <AlertTriangle size={16} /> Deadline Passed
+                  <AlertTriangle size={16} /> Registration closed
                 </button>
               ) : isSoldOut ? (
-                <button type="button" className="btn-register-action disabled" disabled>
-                  <AlertTriangle size={16} /> All Seats Filled
+                <button
+                  type="button"
+                  className="btn-register-action waitlist"
+                  onClick={handleOpenRegister}
+                >
+                  <Users size={16} /> Join Waitlist
                 </button>
               ) : (
                 <button
@@ -456,7 +637,9 @@ const EventDetails = () => {
               )}
 
               <p className="action-guarantee-note">
-                Instant digital boarding pass saved to your account and device LocalStorage.
+                {isSoldOut && !deadlinePassed && !isPast
+                  ? 'All seats are currently filled. Join the waitlist to claim the next available spot.'
+                  : 'Instant digital boarding pass saved to your account and device LocalStorage.'}
               </p>
             </div>
           )}
@@ -474,11 +657,11 @@ const EventDetails = () => {
         </aside>
       </div>
 
-      {/* ── Registration Form Modal ── */}
+      {/* ── Registration / Waitlist Form Modal ── */}
       <Modal
         isOpen={isRegisterModalOpen}
         onClose={() => setIsRegisterModalOpen(false)}
-        title={`Register for ${event.title}`}
+        title={isSoldOut ? `Join Waitlist: ${event.title}` : `Register for ${event.title}`}
         size="md"
       >
         <EventRegistrationForm
@@ -486,23 +669,35 @@ const EventDetails = () => {
           onSubmit={handleFormSubmit}
           onCancel={() => setIsRegisterModalOpen(false)}
           isSubmitting={isSubmitting}
+          isWaitlist={isSoldOut}
         />
       </Modal>
 
-      {/* ── Cancel Registration Modal ── */}
+      {/* ── Cancel Registration / Leave Waitlist Modal ── */}
       <Modal
         isOpen={isCancelModalOpen}
         onClose={() => setIsCancelModalOpen(false)}
-        title="Cancel Event Registration"
+        title={currentlyWaitlisted ? 'Leave Event Waitlist' : 'Cancel Event Registration'}
         size="sm"
       >
         <div className="modal-leave-confirm-content">
           <p>
-            Are you sure you want to cancel your pass for <strong>{event.title}</strong>?
+            {currentlyWaitlisted ? (
+              <>
+                Are you sure you want to leave the waitlist for{' '}
+                <strong>{event.title}</strong>?
+              </>
+            ) : (
+              <>
+                Are you sure you want to cancel your pass for{' '}
+                <strong>{event.title}</strong>?
+              </>
+            )}
           </p>
           <p className="modal-leave-subtext">
-            Your reserved seat will be released back to the general pool for other university
-            students.
+            {currentlyWaitlisted
+              ? `You will lose your waitlist position (#${waitlistPosition}).`
+              : 'Your reserved seat will be released back to the general pool for other university students.'}
           </p>
           <div className="modal-leave-actions">
             <button
@@ -510,14 +705,14 @@ const EventDetails = () => {
               className="modal-btn-cancel"
               onClick={() => setIsCancelModalOpen(false)}
             >
-              Keep My Seat
+              {currentlyWaitlisted ? 'Stay on Waitlist' : 'Keep My Seat'}
             </button>
             <button
               type="button"
               className="modal-btn-confirm-leave"
               onClick={handleConfirmCancel}
             >
-              Confirm Cancellation
+              {currentlyWaitlisted ? 'Confirm Leave Waitlist' : 'Confirm Cancellation'}
             </button>
           </div>
         </div>

@@ -4,15 +4,15 @@ import { useAuth } from '../../context/AuthContext';
 
 /**
  * EventRegistrationForm Component
- * Controlled form component with field validation and auth pre-filling.
- *
- * Demonstrates:
- * - Controlled inputs
- * - Form validation (regex, required fields, error feedback)
- * - Integration with useAuth() context
- * - Confirmation workflow before submission
+ * Controlled form component with field validation, auth pre-filling, and waitlist support.
  */
-const EventRegistrationForm = ({ event, onSubmit, onCancel, isSubmitting }) => {
+const EventRegistrationForm = ({
+  event,
+  onSubmit,
+  onCancel,
+  isSubmitting,
+  isWaitlist = false,
+}) => {
   const { user } = useAuth();
 
   // Controlled form state pre-filled from authenticated user
@@ -30,7 +30,7 @@ const EventRegistrationForm = ({ event, onSubmit, onCancel, isSubmitting }) => {
   const [errors, setErrors] = useState({});
   const [showConfirmStep, setShowConfirmStep] = useState(false);
 
-  // Field change handler
+  // Updates the controlled input field and clears any validation error for that field.
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData((prev) => ({
@@ -38,13 +38,12 @@ const EventRegistrationForm = ({ event, onSubmit, onCancel, isSubmitting }) => {
       [name]: type === 'checkbox' ? checked : value,
     }));
 
-    // Clear specific error on edit
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: '' }));
     }
   };
 
-  // Validation function
+  // Validates required student contact fields and terms agreement before showing the confirmation step.
   const validateForm = () => {
     const newErrors = {};
 
@@ -80,7 +79,7 @@ const EventRegistrationForm = ({ event, onSubmit, onCancel, isSubmitting }) => {
     return Object.keys(newErrors).length === 0;
   };
 
-  // Step 1: Validate and show review confirmation
+  // Advances to the review step once all form inputs pass validation.
   const handleProceedToConfirm = (e) => {
     e.preventDefault();
     if (validateForm()) {
@@ -88,7 +87,7 @@ const EventRegistrationForm = ({ event, onSubmit, onCancel, isSubmitting }) => {
     }
   };
 
-  // Step 2: Final submit
+  // Submits the verified form data to the parent handler for registration or waitlist entry.
   const handleFinalSubmit = () => {
     onSubmit(formData);
   };
@@ -99,8 +98,14 @@ const EventRegistrationForm = ({ event, onSubmit, onCancel, isSubmitting }) => {
         <div className="confirm-step-header">
           <CheckCircle2 size={24} className="confirm-icon" />
           <div>
-            <h3 className="confirm-title">Confirm Registration Details</h3>
-            <p className="confirm-subtitle">Please verify your details before reserving your seat.</p>
+            <h3 className="confirm-title">
+              {isWaitlist ? 'Confirm Waitlist Details' : 'Confirm Registration Details'}
+            </h3>
+            <p className="confirm-subtitle">
+              {isWaitlist
+                ? 'Please verify your details before joining the waitlist.'
+                : 'Please verify your details before reserving your seat.'}
+            </p>
           </div>
         </div>
 
@@ -161,7 +166,11 @@ const EventRegistrationForm = ({ event, onSubmit, onCancel, isSubmitting }) => {
             onClick={handleFinalSubmit}
             disabled={isSubmitting}
           >
-            {isSubmitting ? 'Confirming...' : 'Confirm & Reserve Seat'}
+            {isSubmitting
+              ? 'Submitting...'
+              : isWaitlist
+              ? 'Confirm & Join Waitlist'
+              : 'Confirm & Reserve Seat'}
           </button>
         </div>
       </div>
@@ -320,7 +329,7 @@ const EventRegistrationForm = ({ event, onSubmit, onCancel, isSubmitting }) => {
           Cancel
         </button>
         <button type="submit" className="reg-btn-primary">
-          Review & Submit
+          {isWaitlist ? 'Review & Join Waitlist' : 'Review & Submit'}
         </button>
       </div>
     </form>
