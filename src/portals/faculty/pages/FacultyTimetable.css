@@ -1,0 +1,180 @@
+/* Faculty Timetable Page Styles */
+
+.faculty-tt-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.faculty-tt-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #cbd5e1;
+  background: #0B1220;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.faculty-tt-toggle:hover {
+  border-color: rgba(215, 25, 32, 0.4);
+  color: #f8fafc;
+}
+
+.faculty-tt-toggle.active {
+  background: #D71920;
+  border-color: #D71920;
+  color: #ffffff;
+}
+
+.faculty-tt-days {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.faculty-tt-day-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border-radius: 12px;
+  background: #0B1220;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #94a3b8;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.faculty-tt-day-btn:hover {
+  border-color: rgba(215, 25, 32, 0.4);
+  color: #f8fafc;
+}
+
+.faculty-tt-day-btn.active {
+  background: rgba(215, 25, 32, 0.16);
+  border-color: #D71920;
+  color: #f8fafc;
+}
+
+.faculty-tt-day-name {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.faculty-tt-day-count {
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.faculty-tt-slot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 18px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-left: 4px solid #D71920;
+  flex-wrap: wrap;
+}
+
+.faculty-tt-slot.type-lab {
+  border-left-color: #06b6d4;
+}
+
+.faculty-tt-week-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.faculty-tt-week-col {
+  background: #0B1220;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.faculty-tt-week-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.faculty-tt-week-day {
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+body.light-theme .faculty-tt-toggle,
+body.light-theme .faculty-tt-day-btn,
+body.light-theme .faculty-tt-week-col {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  color: #334155;
+}
+
+body.light-theme .faculty-tt-toggle.active {
+  background: #D71920;
+  border-color: #D71920;
+  color: #ffffff;
+}
+
+body.light-theme .faculty-tt-day-btn.active {
+  background: rgba(215, 25, 32, 0.1);
+  border-color: #D71920;
+  color: #B5121B;
+}
+
+body.light-theme .faculty-tt-slot {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  border-left-color: #D71920;
+}
+
+body.light-theme .faculty-tt-slot.type-lab {
+  border-left-color: #06b6d4;
+}
+
+body.light-theme .faculty-tt-week-head {
+  border-bottom-color: #e2e8f0;
+}
+
+body.light-theme .faculty-tt-week-day {
+  color: #0B1220;
+}
+
+@media (max-width: 1024px) {
+  .faculty-tt-week-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .faculty-tt-days {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .faculty-tt-week-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

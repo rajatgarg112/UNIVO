@@ -1,19 +1,29 @@
 /* oxlint-disable react/only-export-components -- Lazy route registries export configuration, not refresh boundaries. */
 import React, { lazy } from 'react';
-const Placeholder = lazy(() => import('./pages/FacultyPlaceholder'));
 const Settings = lazy(() => import('../shared/Settings'));
+const FacultyDashboard = lazy(() => import('./pages/FacultyDashboard'));
+const FacultyProfile = lazy(() => import('./pages/FacultyProfile'));
+const FacultyClasses = lazy(() => import('./pages/FacultyClasses'));
+const FacultySubjects = lazy(() => import('./pages/FacultySubjects'));
+const FacultyStudents = lazy(() => import('./pages/FacultyStudents'));
+const FacultyTimetable = lazy(() => import('./pages/FacultyTimetable'));
+const FacultyAttendance = lazy(() => import('./pages/FacultyAttendance'));
+const FacultyAssignments = lazy(() => import('./pages/FacultyAssignments'));
+const FacultySubmissions = lazy(() => import('./pages/FacultySubmissions'));
+const FacultyNotes = lazy(() => import('./pages/FacultyNotes'));
+const FacultyAnnouncements = lazy(() => import('./pages/FacultyAnnouncements'));
 
 export const facultyRoutes = [
-  { path: 'dashboard', title: 'Dashboard', element: <Placeholder title="Dashboard" /> },
-  { path: 'profile', title: 'Profile', element: <Placeholder title="Profile" /> },
-  { path: 'classes', title: 'My Classes', element: <Placeholder title="My Classes" /> },
-  { path: 'subjects', title: 'My Subjects', element: <Placeholder title="My Subjects" /> },
-  { path: 'students', title: 'Students', element: <Placeholder title="Students" /> },
-  { path: 'timetable', title: 'Timetable', element: <Placeholder title="Timetable" /> },
-  { path: 'attendance', title: 'Attendance', element: <Placeholder title="Attendance" /> },
-  { path: 'assignments', title: 'Assignments', element: <Placeholder title="Assignments" /> },
-  { path: 'submissions', title: 'Submissions', element: <Placeholder title="Submissions" /> },
-  { path: 'notes', title: 'Notes', element: <Placeholder title="Notes" /> },
-  { path: 'announcements', title: 'Announcements', element: <Placeholder title="Announcements" /> },
+  { path: 'dashboard', title: 'Dashboard', Component: FacultyDashboard },
+  { path: 'profile', title: 'Profile', Component: FacultyProfile },
+  { path: 'classes', title: 'My Classes', Component: FacultyClasses },
+  { path: 'subjects', title: 'My Subjects', Component: FacultySubjects },
+  { path: 'students', title: 'Students', Component: FacultyStudents },
+  { path: 'timetable', title: 'Timetable', Component: FacultyTimetable },
+  { path: 'attendance', title: 'Attendance', Component: FacultyAttendance },
+  { path: 'assignments', title: 'Assignments', Component: FacultyAssignments },
+  { path: 'submissions', title: 'Submissions', Component: FacultySubmissions },
+  { path: 'notes', title: 'Notes', Component: FacultyNotes },
+  { path: 'announcements', title: 'Announcements', Component: FacultyAnnouncements },
   { path: 'settings', title: 'Settings', Component: Settings },
 ];
