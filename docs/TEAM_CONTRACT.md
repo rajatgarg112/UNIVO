@@ -6,7 +6,7 @@ Implemented: three demo roles, validated credentials, canonical account IDs, san
 
 **Frontend demonstration, not production security:** credentials are intentionally shipped in client code. LocalStorage can be changed by the browser owner; route guards are UI boundaries, not a secure authorization system. No backend, password recovery service, real registration, or secure identity verification is provided. Do not use real credentials or sensitive records. Passwords are excluded from `uv_auth`; AuthContext session updates accept only `name`, `email`, and `avatar`. Login always validates the fixed demo credentials, even if a contact email is edited. Invalid/old sessions (including the previous erroneous STUDENT001 identity) require login again. If storage is unavailable, auth works in memory only.
 
-The shared UniversityDataProvider is active. Student personal edits use the shared student record. The seven business workflows require separate cutover review. No flags are enabled by application startup.
+The shared UniversityDataProvider is active. Student personal edits use the shared student record. [Fresh demo startup](STUDENT_DATA_MIGRATION.md#fresh-demo) enables attendance, assignments and notes only on an empty origin. Existing installations require separate cutover review.
 
 ## Ownership
 
@@ -84,7 +84,7 @@ Preserve all existing red, white, navy and dark styling. Do not replace App.css 
 
 - Arnav owns shared services, reconciliation, notification routes and cutover decisions. Library belongs to Arnav.
 - Tanvi owns Student pages outside Library. Review the three coordinated profile consumers and confirm the baseline and daily attendance do not overlap. Keep the existing assignment and submission integration.
-- Rajat owns Faculty UI and the announcement hint. Pranav owns Warden announcement verification, audience filters and the history/return UI. Keep business changes coordinated with those owners.
+- Rajat owns Faculty UI. Pranav owns Warden announcement verification, audience filters and the history/return UI. Keep business changes coordinated with those owners.
 
 ## Git workflow
 

@@ -1,4 +1,4 @@
-// Operator entry point. The app never imports this module or enables cutover flags.
+// Existing installations require operator review. Only an empty origin can use the demo path.
 import students from '../data/students.json' with { type: 'json' };
 import rooms from '../data/hostelRooms.json' with { type: 'json' };
 import blocks from '../data/hostelBlocks.json' with { type: 'json' };
@@ -153,7 +153,7 @@ function flagsFrom(before) {
   return flags;
 }
 
-export function migrateLegacyData(storage, { apply = false, links = {} } = {}) {
+function planMigration(storage, links) {
   const plan = prepareStorage(storage, { students, rooms, blocks });
   const { before, envelope, origin } = plan;
   const { data } = envelope;
@@ -230,6 +230,11 @@ export function migrateLegacyData(storage, { apply = false, links = {} } = {}) {
       report.issues.push({ workflow: key, source, id: source, reason: error.message });
     }
   }
+  return { plan, report };
+}
+
+export function migrateLegacyData(storage, { apply = false, links = {} } = {}) {
+  const { plan, report } = planMigration(storage, links);
   if (apply === true) report.backup = persistMigration(storage, plan);
   return report;
 }
@@ -248,4 +253,29 @@ export function activateWorkflow(storage, workflow, { verified = false, archiveO
   const backup = backUp(storage, before);
   storage.setItem(FLAGS_KEY, JSON.stringify({ ...report.flags, [workflow]: true }));
   return backup;
+}
+
+// Run before React mounts. Even a preference, an old backup or an empty flag map
+// is evidence of a prior installation. Never resume a partial setup automatically.
+export function initializeFreshDemo(storage) {
+  if (storage.length !== 0) return;
+  const { plan, report } = planMigration(storage, {});
+  const { data } = plan.envelope;
+  const student = unique(data.students, 'id', 'STU001');
+  const subject = unique(attendance.subjects, 'code', 'CS301');
+  requireValue(report.origin === 'fresh' && !report.issues.length && !report.profileIssues.length &&
+    !report.imports.length && student && classIdFor(student) === 'Computer Science:6:A' &&
+    subject?.faculty === 'Dr. Priya Nair' && storage.length === 0, 'Demo setup needs review.');
+
+  persistMigration(storage, plan);
+  const expected = { ...plan.before, [DATA_KEY]: JSON.stringify(plan.envelope) };
+  const flags = {};
+  for (const workflow of ['attendance', 'assignments', 'notes']) {
+    // Do not merge demo defaults over a concurrent edit or an explicit opt-out.
+    requireValue(JSON.stringify(snapshot(storage)) === JSON.stringify(expected),
+      'Storage changed during demo setup. Review before activation.');
+    activateWorkflow(storage, workflow, { verified: true });
+    flags[workflow] = true;
+    expected[FLAGS_KEY] = JSON.stringify(flags);
+  }
 }

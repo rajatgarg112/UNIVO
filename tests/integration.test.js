@@ -9,12 +9,16 @@ import notes from '../src/data/notes.json' with { type: 'json' };
 import complaints from '../src/data/hostelComplaints.json' with { type: 'json' };
 import { createUniversityService } from '../src/services/universityService.js';
 import { DATA_KEY, FLAGS_KEY, legacyKeys } from '../src/services/storage.js';
-import { activateWorkflow, migrateLegacyData } from '../src/services/workflowMigration.js';
+import { activateWorkflow, initializeFreshDemo, migrateLegacyData } from '../src/services/workflowMigration.js';
 
 const seeds = { students, rooms, blocks, subjects: attendance.subjects };
 function fixture() {
   const map = new Map();
-  const storage = { getItem: key => map.get(key) ?? null, setItem: (key, value) => map.set(key, value) };
+  const storage = {
+    get length() { return map.size; },
+    getItem: key => map.get(key) ?? null,
+    setItem: (key, value) => map.set(key, value),
+  };
   const put = (key, value) => storage.setItem(key, JSON.stringify(value));
   const read = key => JSON.parse(storage.getItem(key));
   const data = () => read(DATA_KEY).data;
@@ -347,7 +351,7 @@ test('activation requires explicit verification and migration and preserves othe
   assert.deepEqual(f.read(FLAGS_KEY), { rooms:true, announcements:true, attendance:true });
 });
 
-test('fresh demo keeps all seven workflow writes gated while the shared profile remains available', () => {
+test('service initialization alone keeps all seven workflow writes gated while the shared profile remains available', () => {
   const f = fixture();
   const faculty = f.as('faculty');
   const student = f.as();
@@ -383,4 +387,95 @@ test('a concurrent source change during backup stops migration before the shared
   assert.equal(f.storage.getItem(DATA_KEY), before);
   assert.equal(f.storage.getItem(legacyKeys.attendance), '{}');
   assert.deepEqual(JSON.parse(f.backups()[0][legacyKeys.attendance]), history);
+});
+
+test('empty browser startup enables only verified demo workflows once, without academic records', () => {
+  const f = fixture();
+  initializeFreshDemo(f.storage);
+  assert.deepEqual(f.read(FLAGS_KEY), { attendance:true, assignments:true, notes:true });
+  assert.equal(f.data().integration.origin, 'fresh');
+  assert.deepEqual(migrateLegacyData(f.storage).issues, []);
+  for (const key of ['attendance','assignments','submissions','notes','announcements','gatePasses','complaints','notifications']) {
+    assert.deepEqual(f.data()[key], []);
+  }
+  assert.equal(f.data().attendanceHistory, undefined);
+  assert.deepEqual(f.backups().map(b => JSON.parse(b[FLAGS_KEY])), [
+    null, { attendance:true }, { attendance:true, assignments:true },
+  ]);
+  const before = new Map(f.map);
+  initializeFreshDemo(f.storage);
+  assert.deepEqual(f.map, before);
+});
+
+test('any prior browser key prevents demo activation, even empty, malformed or unrelated records', () => {
+  for (const [key, raw] of [
+    ...Object.values(legacyKeys).map(key => [key, '[]']),
+    ['uv_notifications','[]'], ['uv_shared_backup_old','{}'], ['uv_theme','dark'],
+    [FLAGS_KEY,'{}'], [FLAGS_KEY,'{"notes":false,"rooms":true}'], [FLAGS_KEY,'null'],
+    [DATA_KEY,'broken'], [legacyKeys.complaints,'broken'],
+  ]) {
+    const f = fixture();
+    f.storage.setItem(key, raw);
+    initializeFreshDemo(f.storage);
+    assert.deepEqual([...f.map], [[key, raw]]);
+  }
+});
+
+test('existing shared edits and intentional opt-outs survive startup even with firstSeen fresh', () => {
+  const f = fixture();
+  f.as().updateStudentProfile({ bio:'Edited after setup' });
+  const existing = new Map(f.map);
+  initializeFreshDemo(f.storage);
+  assert.deepEqual(f.map, existing);
+  f.put(FLAGS_KEY, { attendance:false, rooms:true });
+  const configured = new Map(f.map);
+  initializeFreshDemo(f.storage);
+  assert.deepEqual(f.map, configured);
+  assert.equal(f.as().getStudents()[0].bio, 'Edited after setup');
+});
+
+test('browser startup leaves reviewed imports, subsequent deletions and unresolved archives alone', () => {
+  const f = fixture();
+  f.put(legacyKeys.notes, [notes[0], notes[1]]);
+  const archive = f.storage.getItem(legacyKeys.notes);
+  const links = { notes:{ n1:owner } };
+  const report = migrateLegacyData(f.storage, { apply:true, links });
+  assert.deepEqual(report.imports, [{workflow:'notes',id:'n1'}]);
+  assert.deepEqual(report.issues.map(i => i.id), ['n2']);
+  assert.throws(() => activateWorkflow(f.storage, 'notes', { verified:true }), /resolve issues/);
+  activateWorkflow(f.storage, 'notes', { verified:true, archiveOnly:['n2'] });
+  assert.ok(f.as('faculty').deleteNote('n1').success);
+  const before = new Map(f.map);
+  initializeFreshDemo(f.storage);
+  assert.deepEqual(migrateLegacyData(f.storage, { apply:true, links }).imports, []);
+  assert.deepEqual(f.data().notes, []);
+  assert.equal(f.storage.getItem(legacyKeys.notes), archive);
+  assert.deepEqual(f.map, before);
+});
+
+test('a failed activation backup stops demo setup and a later startup cannot resume it', () => {
+  const f = fixture();
+  const write = f.storage.setItem;
+  f.storage.setItem = (key, raw) => {
+    if (key.startsWith('uv_shared_backup_')) throw new Error('quota');
+    write(key, raw);
+  };
+  assert.throws(() => initializeFreshDemo(f.storage), /quota/);
+  assert.equal(f.storage.getItem(FLAGS_KEY), null);
+  const before = new Map(f.map);
+  f.storage.setItem = write;
+  initializeFreshDemo(f.storage);
+  assert.deepEqual(f.map, before);
+});
+
+test('demo setup stops if another writer configures flags between activations', () => {
+  const f = fixture();
+  const write = f.storage.setItem;
+  f.storage.setItem = (key, raw) => {
+    write(key, raw);
+    if (key === FLAGS_KEY) write(key, '{"assignments":false,"attendance":true}');
+  };
+  assert.throws(() => initializeFreshDemo(f.storage), /Storage changed/);
+  assert.deepEqual(f.read(FLAGS_KEY), { assignments:false, attendance:true });
+  assert.equal(f.backups().length, 1);
 });
