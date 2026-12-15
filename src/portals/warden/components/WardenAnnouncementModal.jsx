@@ -20,9 +20,9 @@ import Badge from '../../../components/ui/Badge/Badge';
 
 const AUDIENCE_OPTIONS = [
   { value: 'all', label: 'All Campus (Students, Faculty & Warden)' },
+  { value: 'student', label: 'Students Only' },
+  { value: 'faculty', label: 'Faculty Only' },
   { value: 'warden', label: 'Warden Only (WAR001)' },
-  { value: 'student', label: 'Students Only (Not visible in Warden list)' },
-  { value: 'faculty', label: 'Faculty Only (Not visible in Warden list)' },
 ];
 
 function formatDateTime(value) {
@@ -293,17 +293,15 @@ export default function WardenAnnouncementModal({
               </span>
             </div>
 
-            {(audience === 'student' || audience === 'faculty') && (
-              <div className="warden-ann-visibility-warn" role="note">
-                <Info size={16} color="#06b6d4" style={{ flexShrink: 0, marginTop: 2 }} />
-                <span>
-                  <code>api.getAnnouncements()</code> filters strictly by recipient visibility.
-                  Announcements targeting <strong>{audience}</strong> do <strong>not</strong>{' '}
-                  appear in your Warden (<code>WAR001</code>) list, so <code>WAR001</code> cannot
-                  read them back or verify delivery from this portal.
-                </span>
-              </div>
-            )}
+            <div className="warden-ann-visibility-warn" role="note">
+              <Info size={16} color="#06b6d4" style={{ flexShrink: 0, marginTop: 2 }} />
+              <span>
+                You retain author visibility in <code>api.getAnnouncements()</code> across all
+                audiences. Author readback confirms shared-storage persistence only—it does{' '}
+                <strong>not</strong> verify recipient delivery. Publication notifications notify only
+                the selected audience{mode === 'edit' ? ', and edits do not resend notifications' : ''}.
+              </span>
+            </div>
 
             <div className="warden-ann-form-field">
               <label htmlFor="warden-ann-description" className="warden-ann-field-label">

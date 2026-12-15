@@ -6,8 +6,11 @@ import {
   CheckCircle2,
   Clock,
   DoorOpen,
+  Lock,
   MapPin,
   RefreshCw,
+  RotateCcw,
+  ShieldCheck,
   Ticket,
   User,
   XCircle,
@@ -28,8 +31,27 @@ function formatDateTime(value) {
   });
 }
 
+function formatStatusLabel(status) {
+  if (!status) return 'Pending';
+  return String(status)
+    .replace(/_/g, ' ')
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+function getStatusVariant(status) {
+  const normalized = String(status || '').toLowerCase();
+  if (normalized === 'pending') return 'warning';
+  if (normalized === 'approved') return 'success';
+  if (normalized === 'rejected') return 'danger';
+  if (normalized === 'returned') return 'info';
+  return 'default';
+}
+
 /**
- * Review & decision modal for a pending Alpha Hostel gate pass request.
+ * Review & transition modal for Alpha Hostel gate pass requests.
+ * - Pending -> Approve Pass ('approved') or Reject Pass ('rejected')
+ * - Approved -> Mark Returned ('returned')
+ * - Rejected / Returned / Cancelled -> Read-only inspection
  */
 export default function WardenGatePassModal({
   isOpen,
@@ -46,16 +68,24 @@ export default function WardenGatePassModal({
   const [remarks, setRemarks] = useState('');
   const [remarksError, setRemarksError] = useState('');
 
+  const passId = passEntry?.pass?.id || null;
+  const passStatus = String(passEntry?.pass?.status || '').toLowerCase();
+
   useEffect(() => {
     if (isOpen) {
       setRemarks('');
       setRemarksError('');
     }
-  }, [isOpen, passEntry?.pass?.id]);
+  }, [isOpen, passId, passStatus]);
 
   if (!passEntry) return null;
 
   const { pass, resident, room } = passEntry;
+  const normalizedStatus = String(pass.status || 'pending').toLowerCase();
+  const isPending = normalizedStatus === 'pending';
+  const isApproved = normalizedStatus === 'approved';
+  const canTransition = isPending || isApproved;
+
   const studentDisplay = resident?.name
     ? `${resident.name} (${resident.id})`
     : pass.studentId;
@@ -63,25 +93,29 @@ export default function WardenGatePassModal({
     ? `Room ${room.roomNumber}`
     : pass.roomId || 'Unavailable';
 
-  const isDecisionLocked =
-    isSubmitting || isReconciling || Boolean(verificationWarning) || Boolean(reconciliationNotice);
   const isBusy = isSubmitting || isReconciling;
+  const isDecisionLocked =
+    !canTransition || isBusy || Boolean(verificationWarning) || Boolean(reconciliationNotice);
 
-  const handleAction = (status) => {
+  const handleAction = (targetStatus) => {
     if (isDecisionLocked) return;
-    if (!remarks.trim()) {
-      setRemarksError('Decision remarks are required before approving or rejecting.');
+    if (isPending && !['approved', 'rejected'].includes(targetStatus)) return;
+    if (isApproved && targetStatus !== 'returned') return;
+
+    const trimmed = remarks.trim();
+    if (!trimmed) {
+      setRemarksError('Decision remarks are required before updating gate pass status.');
       return;
     }
     setRemarksError('');
-    onDecision(pass, status, remarks.trim());
+    onDecision(pass, targetStatus, trimmed);
   };
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={isBusy ? () => {} : onClose}
-      title="Review Gate Pass Request"
+      title="Gate Pass Details & Decision"
       size="md"
     >
       <div className="warden-modal-body">
@@ -92,11 +126,11 @@ export default function WardenGatePassModal({
               {pass.reason || pass.title || 'Gate Pass Request'}
             </h3>
             <p className="warden-modal-room-sub">
-              {[studentDisplay, roomDisplay].filter(Boolean).join(' • ')}
+              {[pass.id, studentDisplay, roomDisplay].filter(Boolean).join(' • ')}
             </p>
           </div>
-          <Badge variant="warning" dot>
-            {pass.status || 'pending'}
+          <Badge variant={getStatusVariant(normalizedStatus)} dot>
+            {formatStatusLabel(normalizedStatus)}
           </Badge>
         </div>
 
@@ -148,37 +182,79 @@ export default function WardenGatePassModal({
             </dt>
             <dd className="warden-detail-value">{formatDateTime(pass.returnAt)}</dd>
           </div>
+
+          {pass.reviewedBy && (
+            <div className="warden-detail-item">
+              <dt className="warden-detail-label">
+                <ShieldCheck size={12} />
+                Latest Reviewer
+              </dt>
+              <dd className="warden-detail-value">{pass.reviewedBy}</dd>
+            </div>
+          )}
+
+          {pass.reviewedAt && (
+            <div className="warden-detail-item">
+              <dt className="warden-detail-label">
+                <Clock size={12} />
+                Latest Review Time
+              </dt>
+              <dd className="warden-detail-value">{formatDateTime(pass.reviewedAt)}</dd>
+            </div>
+          )}
         </dl>
 
         {pass.description && pass.description !== pass.reason && (
-          <div className="warden-detail-item">
+          <div className="warden-gp-review-meta">
             <span className="warden-detail-label">Additional Description</span>
-            <span className="warden-detail-value">{pass.description}</span>
+            <p className="warden-gp-review-text">{pass.description}</p>
           </div>
         )}
 
-        <div className="warden-gp-remarks-field">
-          <label htmlFor="warden-gp-remarks" className="warden-gp-remarks-label">
-            Decision Remarks<span className="warden-gp-required">*</span>
-          </label>
-          <textarea
-            id="warden-gp-remarks"
-            className={`warden-gp-textarea${remarksError ? ' has-error' : ''}`}
-            placeholder="Enter approval note or rejection reason..."
-            value={remarks}
-            disabled={isDecisionLocked}
-            onChange={(event) => {
-              setRemarks(event.target.value);
-              if (remarksError) setRemarksError('');
-            }}
-          />
-          {remarksError && (
-            <span className="warden-gp-field-error" role="alert">
-              <AlertCircle size={13} />
-              {remarksError}
+        {pass.remarks && (
+          <div className="warden-gp-review-meta">
+            <span className="warden-detail-label">Latest Recorded Remarks</span>
+            <p className="warden-gp-review-text">{pass.remarks}</p>
+          </div>
+        )}
+
+        {canTransition ? (
+          <div className="warden-gp-remarks-field">
+            <label htmlFor="warden-gp-remarks" className="warden-gp-remarks-label">
+              {isApproved ? 'Return Verification Remarks' : 'Decision Remarks'}
+              <span className="warden-gp-required">*</span>
+            </label>
+            <textarea
+              id="warden-gp-remarks"
+              className={`warden-gp-textarea${remarksError ? ' has-error' : ''}`}
+              placeholder={
+                isApproved
+                  ? 'Confirm resident return time or gate verification remarks...'
+                  : 'Enter approval note or rejection reason...'
+              }
+              value={remarks}
+              disabled={isDecisionLocked}
+              onChange={(event) => {
+                setRemarks(event.target.value);
+                if (remarksError) setRemarksError('');
+              }}
+            />
+            {remarksError && (
+              <span className="warden-gp-field-error" role="alert">
+                <AlertCircle size={13} />
+                {remarksError}
+              </span>
+            )}
+          </div>
+        ) : (
+          <div className="warden-gp-readonly-note" role="note">
+            <Lock size={15} />
+            <span>
+              This gate pass is <strong>{formatStatusLabel(normalizedStatus)}</strong> and read-only.
+              No further workflow transitions are permitted.
             </span>
-          )}
-        </div>
+          </div>
+        )}
 
         {submitError && (
           <div className="warden-gp-banner tone-error" role="alert">
@@ -207,8 +283,8 @@ export default function WardenGatePassModal({
                       onClick={onRefreshData}
                       disabled={isBusy}
                     >
-                      <RefreshCw size={14} />
-                      {isReconciling ? 'Refreshing...' : 'Refresh Queue'}
+                      <RefreshCw size={14} className={isReconciling ? 'warden-spin' : ''} />
+                      {isReconciling ? 'Refreshing...' : 'Refresh / Reconcile'}
                     </button>
                   </div>
                 )}
@@ -222,7 +298,7 @@ export default function WardenGatePassModal({
             <div className="warden-gp-banner-body">
               <CheckCircle2 size={18} color="#10b981" style={{ flexShrink: 0, marginTop: 2 }} />
               <div>
-                <h4 className="warden-gp-banner-title">Queue Reconciled</h4>
+                <h4 className="warden-gp-banner-title">Gate Pass Reconciled</h4>
                 <p className="warden-gp-banner-desc">{reconciliationNotice}</p>
               </div>
             </div>
@@ -236,26 +312,41 @@ export default function WardenGatePassModal({
             onClick={onClose}
             disabled={isBusy}
           >
-            {verificationWarning || reconciliationNotice ? 'Close' : 'Cancel'}
+            {!canTransition || verificationWarning || reconciliationNotice ? 'Close' : 'Cancel'}
           </button>
-          <button
-            type="button"
-            className="warden-btn warden-gp-btn-reject"
-            onClick={() => handleAction('rejected')}
-            disabled={isDecisionLocked}
-          >
-            <XCircle size={15} />
-            {isSubmitting ? 'Processing...' : 'Reject Pass'}
-          </button>
-          <button
-            type="button"
-            className="warden-btn warden-gp-btn-approve"
-            onClick={() => handleAction('approved')}
-            disabled={isDecisionLocked}
-          >
-            <CheckCircle2 size={15} />
-            {isSubmitting ? 'Processing...' : 'Approve Pass'}
-          </button>
+          {isPending && (
+            <>
+              <button
+                type="button"
+                className="warden-btn warden-gp-btn-reject"
+                onClick={() => handleAction('rejected')}
+                disabled={isDecisionLocked}
+              >
+                <XCircle size={15} />
+                {isSubmitting ? 'Processing...' : 'Reject Pass'}
+              </button>
+              <button
+                type="button"
+                className="warden-btn warden-gp-btn-approve"
+                onClick={() => handleAction('approved')}
+                disabled={isDecisionLocked}
+              >
+                <CheckCircle2 size={15} />
+                {isSubmitting ? 'Processing...' : 'Approve Pass'}
+              </button>
+            </>
+          )}
+          {isApproved && (
+            <button
+              type="button"
+              className="warden-btn warden-gp-btn-return"
+              onClick={() => handleAction('returned')}
+              disabled={isDecisionLocked}
+            >
+              <RotateCcw size={15} />
+              {isSubmitting ? 'Processing...' : 'Mark Returned'}
+            </button>
+          )}
         </div>
       </div>
     </Modal>
