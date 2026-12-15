@@ -71,8 +71,8 @@ function HostelOverview() {
   // Student identity fields
   const studentName = user?.name || currentStudent?.name || 'Student';
   const studentRollNo = currentStudent?.rollNo || user?.rollNo || 'Not Available';
-  const studentEmail = user?.email || currentStudent?.email || 'Not Available';
-  const studentAvatar = user?.avatar || currentStudent?.avatar || '';
+  const studentEmail = currentStudent?.email || user?.email || 'Not Available';
+  const studentAvatar = currentStudent?.avatar || user?.avatar || '';
   const studentInitials = getStudentInitials(studentName);
 
   const courseBranch = currentStudent?.department

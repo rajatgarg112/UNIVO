@@ -4,7 +4,7 @@
 
 .warden-gp-stats-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
 }
 
@@ -106,6 +106,84 @@ body.light-theme .warden-gp-banner-title {
 
 body.light-theme .warden-gp-banner-desc {
   color: #475569;
+}
+
+.warden-gp-banner-dismiss {
+  flex-shrink: 0;
+  padding: 4px;
+  border-radius: 6px;
+  color: #94a3b8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.16s ease, background-color 0.16s ease;
+}
+
+.warden-gp-banner-dismiss:hover {
+  color: #E8333A;
+  background: rgba(215, 25, 32, 0.1);
+}
+
+.warden-gp-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.warden-gp-review-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+body.light-theme .warden-gp-review-meta {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.warden-gp-review-text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #e2e8f0;
+  white-space: pre-wrap;
+}
+
+body.light-theme .warden-gp-review-text {
+  color: #0B1220;
+}
+
+.warden-gp-readonly-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.1);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: #cbd5e1;
+  font-size: 13px;
+}
+
+body.light-theme .warden-gp-readonly-note {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #334155;
+}
+
+.warden-gp-btn-return {
+  background: #06b6d4;
+  border-color: #06b6d4;
+  color: #0B1220;
+}
+
+.warden-gp-btn-return:hover:not(:disabled) {
+  background: #0891b2;
+  border-color: #0891b2;
+  color: #ffffff;
 }
 
 .warden-gp-toolbar {

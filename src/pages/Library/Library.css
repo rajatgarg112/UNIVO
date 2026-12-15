@@ -107,6 +107,8 @@ body.light-theme .library-stat-card {
 /* ─── View Tabs ───────────────────── */
 
 .library-view-tabs {
+  max-width: 100%;
+  flex-wrap: wrap;
   display: flex;
   gap: 4px;
   background: rgba(255, 255, 255, 0.05);
@@ -132,6 +134,11 @@ body.light-theme .library-view-tabs {
   transition: background 0.2s ease, color 0.2s ease;
   background: transparent;
   color: #94a3b8;
+}
+
+.library-tab-btn svg {
+  margin-right: 6px;
+  vertical-align: middle;
 }
 
 .library-tab-btn.active {
@@ -759,5 +766,192 @@ body.light-theme .book-detail-footer {
 
   .book-card-actions {
     flex-direction: column;
+  }
+}
+
+/* Open Library discovery */
+body.light-theme .library-tab-btn:not(.active) {
+  color: #475569;
+}
+
+.library-view-tabs button:focus-visible,
+.library-discovery :is(a, button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.library-discovery {
+  --discovery-accent: #ff767d;
+  --discovery-muted: #a3b2c7;
+  --discovery-paper: #18243a;
+}
+
+body.light-theme .library-discovery {
+  --discovery-accent: #bd131b;
+  --discovery-muted: #52637a;
+  --discovery-paper: #f1f5f9;
+}
+
+.library-discovery .library-search-wrapper {
+  margin: 16px 0 20px;
+  min-width: 0;
+}
+
+.library-discovery .library-search-input::placeholder {
+  color: var(--discovery-muted);
+}
+
+.library-discovery .library-page-subtitle {
+  margin-top: 6px;
+  color: var(--discovery-muted);
+}
+
+.library-discovery .library-empty-box {
+  font-size: 14px;
+  padding: 40px 16px;
+}
+
+.library-discovery .library-empty-box > svg {
+  color: var(--discovery-accent);
+}
+
+.discovery-retry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 16px auto 0;
+  padding: 9px 20px;
+  border-radius: 10px;
+  background: #D71920;
+  color: #fff;
+  font-weight: 700;
+}
+
+.discovery-suggestions,
+.discovery-summary,
+.discovery-summary nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.discovery-suggestions {
+  margin-top: 18px;
+}
+
+.discovery-summary {
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 600;
+  margin-bottom: 16px;
+}
+
+.discovery-summary button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.library-discovery .library-book-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 305px), 1fr));
+  gap: 16px;
+}
+
+.discovery-book {
+  min-width: 0;
+  min-height: 0;
+  padding: 16px;
+  flex-direction: row;
+  justify-content: flex-start;
+  gap: 16px;
+}
+
+.discovery-cover {
+  position: relative;
+  flex: 0 0 30%;
+  max-width: 104px;
+  aspect-ratio: 2 / 3;
+  align-self: flex-start;
+  border-radius: 4px 8px 8px 4px;
+  overflow: hidden;
+  background: var(--discovery-paper);
+  color: var(--discovery-muted);
+  font-size: 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+
+.discovery-cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.discovery-info {
+  display: flex;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.discovery-meta {
+  color: var(--discovery-muted);
+  font-size: 12px;
+}
+
+.discovery-info a {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--discovery-accent);
+  font-weight: 700;
+  font-size: 13px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.discovery-info a:hover {
+  text-decoration: underline;
+}
+
+@keyframes discovery-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .discovery-spinner { animation: discovery-spin 1s linear infinite; }
+}
+
+@media (max-width: 600px) {
+  .library-view-tabs {
+    width: 100%;
+  }
+
+  .library-tab-btn {
+    flex: 1 1 0;
+    padding: 8px 4px;
+    font-size: 12px;
+  }
+
+  .library-tab-btn svg {
+    display: block;
+    margin: 0 auto 4px;
+  }
+
+  .discovery-summary nav {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .discovery-summary button {
+    padding: 9px 6px;
   }
 }

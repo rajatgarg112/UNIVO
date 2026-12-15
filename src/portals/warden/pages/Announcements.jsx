@@ -64,10 +64,6 @@ function getAudienceVariant(audience) {
   return 'default';
 }
 
-function isWardenVisibleAudience(audience) {
-  return audience === 'all' || audience === 'warden';
-}
-
 function readValidatedAnnouncements(api, user) {
   if (!api || api.error) {
     throw new Error(api?.error || 'Shared university service is unavailable.');
@@ -213,12 +209,14 @@ function AnnouncementsContent({
   const [verificationWarning, setVerificationWarning] = useState('');
   const [reconciliationNotice, setReconciliationNotice] = useState('');
   const [pendingReconciliation, setPendingReconciliation] = useState(null);
+  const [pendingWriteVerify, setPendingWriteVerify] = useState(null);
   const [pendingDeleteVerification, setPendingDeleteVerification] = useState(null);
   const [statusBanner, setStatusBanner] = useState(null);
   const [toast, setToast] = useState(null);
 
   const submissionLockRef = useRef(false);
   const reconcileLockRef = useRef(false);
+  const writeVerifyStartApiRef = useRef(null);
   const reconcileStartApiRef = useRef(null);
   const deleteVerifyStartApiRef = useRef(null);
   const submittedOpRef = useRef(null);
@@ -226,27 +224,36 @@ function AnnouncementsContent({
   useEffect(() => {
     submissionLockRef.current = false;
     reconcileLockRef.current = false;
+    writeVerifyStartApiRef.current = null;
     reconcileStartApiRef.current = null;
     deleteVerifyStartApiRef.current = null;
     submittedOpRef.current = null;
+    setPendingWriteVerify(null);
     setPendingDeleteVerification(null);
   }, [modalState.isOpen, modalState.mode, modalState.announcement?.id]);
 
   const stats = useMemo(() => {
     let authoredByMe = 0;
     let campusWide = 0;
+    let studentTargeted = 0;
+    let facultyTargeted = 0;
     let wardenOnly = 0;
 
     announcements.forEach((item) => {
       if (item.authorId === user.id) authoredByMe += 1;
       if (item.audience === 'all') campusWide += 1;
-      if (item.audience === 'warden') wardenOnly += 1;
+      else if (item.audience === 'student') studentTargeted += 1;
+      else if (item.audience === 'faculty') facultyTargeted += 1;
+      else if (item.audience === 'warden') wardenOnly += 1;
     });
 
     return {
       total: announcements.length,
       authoredByMe,
       campusWide,
+      targeted: studentTargeted + facultyTargeted + wardenOnly,
+      studentTargeted,
+      facultyTargeted,
       wardenOnly,
     };
   }, [announcements, user.id]);
@@ -317,6 +324,7 @@ function AnnouncementsContent({
   const openModal = (mode, announcement = null) => {
     submissionLockRef.current = false;
     reconcileLockRef.current = false;
+    writeVerifyStartApiRef.current = null;
     reconcileStartApiRef.current = null;
     submittedOpRef.current = null;
     resetModalFeedback();
@@ -328,12 +336,15 @@ function AnnouncementsContent({
       submissionLockRef.current ||
       reconcileLockRef.current ||
       isSubmitting ||
-      isReconciling
+      isReconciling ||
+      pendingWriteVerify ||
+      pendingDeleteVerification
     ) {
       return;
     }
     submissionLockRef.current = false;
     reconcileLockRef.current = false;
+    writeVerifyStartApiRef.current = null;
     reconcileStartApiRef.current = null;
     submittedOpRef.current = null;
     resetModalFeedback();
@@ -346,6 +357,8 @@ function AnnouncementsContent({
       reconcileLockRef.current ||
       isSubmitting ||
       isReconciling ||
+      pendingWriteVerify ||
+      pendingDeleteVerification ||
       verificationWarning ||
       reconciliationNotice
     ) {
@@ -354,6 +367,73 @@ function AnnouncementsContent({
     resetModalFeedback();
     setModalState((prev) => ({ ...prev, mode: nextMode }));
   };
+
+  // Post-publish / post-update verification on genuinely refreshed api across all 4 audiences
+  useEffect(() => {
+    if (!pendingWriteVerify || api === writeVerifyStartApiRef.current) {
+      return;
+    }
+
+    const { op, id, title, description, audience } = pendingWriteVerify;
+
+    try {
+      const refreshed = readValidatedAnnouncements(api, user);
+      const match = refreshed.find((item) => item.id === id);
+      const fieldsMatch =
+        Boolean(match) &&
+        match.id === id &&
+        match.authorId === user.id &&
+        match.title === title &&
+        (match.description || '') === description &&
+        match.audience === audience;
+
+      if (!fieldsMatch) {
+        const warningMsg =
+          `The ${op === 'create' ? 'publish' : 'update'} API returned success, but a matching record ` +
+          'could not yet be verified in api.getAnnouncements(). Use Refresh / Reconcile to re-check shared storage without retrying.';
+        setPendingReconciliation({ op, id, title, description, audience });
+        setVerificationWarning(warningMsg);
+        setStatusBanner({
+          type: 'warning',
+          title: op === 'create' ? 'Publish Verification Pending' : 'Update Verification Pending',
+          message: warningMsg,
+        });
+        setToast({ message: warningMsg, type: 'warning' });
+        return;
+      }
+
+      const successMsg =
+        op === 'create'
+          ? `Announcement "${match.title}" (${formatAudienceLabel(match.audience)}) published and confirmed in shared storage. Author readback verifies persistence only, not recipient delivery.`
+          : `Announcement "${match.title}" (${formatAudienceLabel(match.audience)}) updated and confirmed in shared storage. Edits do not resend notifications, and readback verifies persistence only.`;
+
+      setModalState({ isOpen: false, mode: 'view', announcement: null });
+      setPendingReconciliation(null);
+      setStatusBanner({
+        type: 'success',
+        title: op === 'create' ? 'Announcement Published' : 'Announcement Updated',
+        message: successMsg,
+      });
+      setToast({ message: successMsg, type: 'success' });
+    } catch (err) {
+      const warningMsg =
+        `${err?.message || 'Unable to verify saved announcement in shared storage.'} ` +
+        'Use Refresh / Reconcile to re-check without repeating the submission.';
+      setPendingReconciliation({ op, id, title, description, audience });
+      setVerificationWarning(warningMsg);
+      setStatusBanner({
+        type: 'warning',
+        title: op === 'create' ? 'Publish Verification Pending' : 'Update Verification Pending',
+        message: warningMsg,
+      });
+      setToast({ message: warningMsg, type: 'warning' });
+    } finally {
+      submissionLockRef.current = false;
+      writeVerifyStartApiRef.current = null;
+      setPendingWriteVerify(null);
+      setIsSubmitting(false);
+    }
+  }, [api, pendingWriteVerify, user]);
 
   useEffect(() => {
     if (
@@ -388,12 +468,11 @@ function AnnouncementsContent({
             `Queue refreshed, and announcement ${pendingReconciliation.id} is still present in ` +
             'the announcements list. Deletion is not yet confirmed, and no automatic retry was attempted.';
         }
-      } else if (
-        (pendingReconciliation.op === 'create' || pendingReconciliation.op === 'update') &&
-        isWardenVisibleAudience(pendingReconciliation.audience)
-      ) {
+      } else if (pendingReconciliation.op === 'create' || pendingReconciliation.op === 'update') {
         const fieldsMatch =
           Boolean(match) &&
+          match.id === pendingReconciliation.id &&
+          match.authorId === user.id &&
           match.title === pendingReconciliation.title &&
           match.audience === pendingReconciliation.audience &&
           (match.description || '') === (pendingReconciliation.description || '');
@@ -403,16 +482,13 @@ function AnnouncementsContent({
           setModalState((prev) => ({ ...prev, announcement: match }));
           confirmedMsg =
             `Reconciliation confirmed: Announcement "${match.title}" (${match.id}) ` +
-            `is verified in your visible announcements list (${formatAudienceLabel(match.audience)}).`;
+            `for ${formatAudienceLabel(match.audience)} is persisted in shared storage. ` +
+            'Author readback confirms shared-storage persistence only, not recipient delivery.';
         } else {
           retainMsg =
-            `Queue refreshed, and announcement ${pendingReconciliation.id} could not yet be ` +
-            'verified with the expected fields in api.getAnnouncements(). No automatic retry was attempted.';
+            `Refreshed api.getAnnouncements(), and announcement ${pendingReconciliation.id || ''} could not yet be ` +
+            'verified with matching id, author, title, description, and audience. No automatic retry was attempted.';
         }
-      } else {
-        retainMsg =
-          `WAR001 cannot verify or reconcile "${pendingReconciliation.audience}" announcements ` +
-          'through api.getAnnouncements() because recipient-only announcements are excluded from WAR001 visibility.';
       }
 
       if (confirmed) {
@@ -457,6 +533,8 @@ function AnnouncementsContent({
       submissionLockRef.current ||
       isReconciling ||
       isSubmitting ||
+      pendingWriteVerify ||
+      pendingDeleteVerification ||
       !pendingReconciliation
     ) {
       return;
@@ -478,6 +556,8 @@ function AnnouncementsContent({
       submittedOpRef.current === opKey ||
       isSubmitting ||
       isReconciling ||
+      pendingWriteVerify ||
+      pendingDeleteVerification ||
       verificationWarning ||
       reconciliationNotice
     ) {
@@ -490,6 +570,8 @@ function AnnouncementsContent({
     setVerificationWarning('');
     setReconciliationNotice('');
     setPendingReconciliation(null);
+
+    let awaitingPostRefresh = false;
 
     try {
       const result = api.publishAnnouncement(payload);
@@ -507,72 +589,20 @@ function AnnouncementsContent({
       }
 
       submittedOpRef.current = opKey;
-      onRefresh();
 
       const created = result.data;
       const responseValid =
         Boolean(created?.id) &&
+        created.authorId === user.id &&
         created.title === payload.title &&
         (created.description || '') === payload.description &&
-        created.audience === payload.audience &&
-        created.authorId === user.id;
+        created.audience === payload.audience;
 
-      const expectVisible = isWardenVisibleAudience(payload.audience);
-
-      if (!expectVisible) {
-        if (!responseValid) {
-          const warningMsg =
-            'The publish API returned success, but the response fields did not match your submission. ' +
-            `Because api.getAnnouncements() excludes "${payload.audience}" announcements for WAR001, ` +
-            'persistence and recipient delivery cannot be verified or reconciled from this portal.';
-          if (created?.id) {
-            setModalState((prev) => ({ ...prev, announcement: created }));
-          }
-          setPendingReconciliation(null);
-          setVerificationWarning(warningMsg);
-          setStatusBanner({
-            type: 'warning',
-            title: 'Publish Verification Unavailable',
-            message: warningMsg,
-          });
-          setToast({ message: warningMsg, type: 'warning' });
-          return;
-        }
-
-        const submittedMsg =
-          `Announcement publish request accepted for "${created.title}" (${formatAudienceLabel(created.audience)}). ` +
-          `Note: WAR001's api.getAnnouncements() only returns "all" and "warden" items, so shared-list persistence ` +
-          `and delivery to ${created.audience} recipients are not verified from this portal.`;
-
-        setModalState({ isOpen: false, mode: 'view', announcement: null });
-        setPendingReconciliation(null);
-        setStatusBanner({
-          type: 'success',
-          title: 'Announcement Request Accepted',
-          message: submittedMsg,
-        });
-        setToast({ message: submittedMsg, type: 'success' });
-        return;
-      }
-
-      let visibleVerified = false;
-      try {
-        const refreshed = readValidatedAnnouncements(api, user);
-        const visibleMatch = refreshed.find((item) => item.id === created?.id);
-        visibleVerified = Boolean(
-          visibleMatch &&
-            visibleMatch.title === payload.title &&
-            (visibleMatch.description || '') === payload.description &&
-            visibleMatch.audience === payload.audience,
-        );
-      } catch {
-        visibleVerified = false;
-      }
-
-      if (!responseValid || !visibleVerified) {
+      if (!responseValid) {
+        onRefresh();
         const warningMsg =
-          'The publish API returned success, but post-publish verification could not confirm all ' +
-          'expected record/visibility fields. Use Refresh / Reconcile without retrying.';
+          'The publish API returned success, but the returned fields did not match your submission. ' +
+          'Use Refresh / Reconcile to inspect shared storage without retrying.';
         if (created?.id) {
           setPendingReconciliation({
             op: 'create',
@@ -593,16 +623,16 @@ function AnnouncementsContent({
         return;
       }
 
-      const successMsg = `Announcement "${created.title}" published for ${formatAudienceLabel(created.audience)}.`;
-
-      setModalState({ isOpen: false, mode: 'view', announcement: null });
-      setPendingReconciliation(null);
-      setStatusBanner({
-        type: 'success',
-        title: 'Announcement Published',
-        message: successMsg,
+      awaitingPostRefresh = true;
+      writeVerifyStartApiRef.current = api;
+      setPendingWriteVerify({
+        op: 'create',
+        id: created.id,
+        title: payload.title,
+        description: payload.description,
+        audience: payload.audience,
       });
-      setToast({ message: successMsg, type: 'success' });
+      onRefresh();
     } catch (err) {
       const errorMsg = err?.message || 'Unexpected error while publishing announcement.';
       setModalError(errorMsg);
@@ -613,8 +643,10 @@ function AnnouncementsContent({
       });
       setToast({ message: errorMsg, type: 'error' });
     } finally {
-      submissionLockRef.current = false;
-      setIsSubmitting(false);
+      if (!awaitingPostRefresh) {
+        submissionLockRef.current = false;
+        setIsSubmitting(false);
+      }
     }
   };
 
@@ -626,6 +658,8 @@ function AnnouncementsContent({
       submittedOpRef.current === opKey ||
       isSubmitting ||
       isReconciling ||
+      pendingWriteVerify ||
+      pendingDeleteVerification ||
       verificationWarning ||
       reconciliationNotice
     ) {
@@ -646,6 +680,8 @@ function AnnouncementsContent({
     setReconciliationNotice('');
     setPendingReconciliation(null);
 
+    let awaitingPostRefresh = false;
+
     try {
       const result = api.updateAnnouncement(announcement.id, payload);
 
@@ -662,69 +698,20 @@ function AnnouncementsContent({
       }
 
       submittedOpRef.current = opKey;
-      onRefresh();
 
       const updated = result.data;
       const responseValid =
         updated?.id === announcement.id &&
+        updated?.authorId === user.id &&
         updated?.title === payload.title &&
         (updated?.description || '') === payload.description &&
-        updated?.audience === payload.audience &&
-        updated?.authorId === user.id;
+        updated?.audience === payload.audience;
 
-      const expectVisible = isWardenVisibleAudience(payload.audience);
-
-      if (!expectVisible) {
-        if (!responseValid) {
-          const warningMsg =
-            'The update API returned success, but response verification failed. ' +
-            `Because api.getAnnouncements() excludes "${payload.audience}" notices for WAR001, ` +
-            'delivery or updated persistence for those recipients cannot be verified or reconciled here.';
-          setPendingReconciliation(null);
-          setVerificationWarning(warningMsg);
-          setStatusBanner({
-            type: 'warning',
-            title: 'Update Verification Unavailable',
-            message: warningMsg,
-          });
-          setToast({ message: warningMsg, type: 'warning' });
-          return;
-        }
-
-        const updatedHiddenMsg =
-          `Announcement update request accepted for "${updated.title}" (${formatAudienceLabel(updated.audience)}). ` +
-          `Note: WAR001's api.getAnnouncements() does not display "${updated.audience}" notices, so updated ` +
-          `persistence and recipient delivery are not verified from this portal.`;
-
-        setModalState({ isOpen: false, mode: 'view', announcement: null });
-        setPendingReconciliation(null);
-        setStatusBanner({
-          type: 'success',
-          title: 'Announcement Request Accepted',
-          message: updatedHiddenMsg,
-        });
-        setToast({ message: updatedHiddenMsg, type: 'success' });
-        return;
-      }
-
-      let visibleVerified = false;
-      try {
-        const refreshed = readValidatedAnnouncements(api, user);
-        const visibleMatch = refreshed.find((item) => item.id === announcement.id);
-        visibleVerified = Boolean(
-          visibleMatch &&
-            visibleMatch.title === payload.title &&
-            (visibleMatch.description || '') === payload.description &&
-            visibleMatch.audience === payload.audience,
-        );
-      } catch {
-        visibleVerified = false;
-      }
-
-      if (!responseValid || !visibleVerified) {
+      if (!responseValid) {
+        onRefresh();
         const warningMsg =
-          'The update API returned success, but refreshed announcement verification was incomplete. ' +
-          'Use Refresh / Reconcile to verify stored state without retrying.';
+          'The update API returned success, but returned fields did not match your edit. ' +
+          'Use Refresh / Reconcile to verify shared storage without retrying.';
         setPendingReconciliation({
           op: 'update',
           id: announcement.id,
@@ -742,16 +729,16 @@ function AnnouncementsContent({
         return;
       }
 
-      const successMsg = `Announcement "${updated.title}" updated successfully.`;
-
-      setModalState({ isOpen: false, mode: 'view', announcement: null });
-      setPendingReconciliation(null);
-      setStatusBanner({
-        type: 'success',
-        title: 'Announcement Updated',
-        message: successMsg,
+      awaitingPostRefresh = true;
+      writeVerifyStartApiRef.current = api;
+      setPendingWriteVerify({
+        op: 'update',
+        id: announcement.id,
+        title: payload.title,
+        description: payload.description,
+        audience: payload.audience,
       });
-      setToast({ message: successMsg, type: 'success' });
+      onRefresh();
     } catch (err) {
       const errorMsg = err?.message || 'Unexpected error while updating announcement.';
       setModalError(errorMsg);
@@ -762,8 +749,10 @@ function AnnouncementsContent({
       });
       setToast({ message: errorMsg, type: 'error' });
     } finally {
-      submissionLockRef.current = false;
-      setIsSubmitting(false);
+      if (!awaitingPostRefresh) {
+        submissionLockRef.current = false;
+        setIsSubmitting(false);
+      }
     }
   };
 
@@ -850,6 +839,7 @@ function AnnouncementsContent({
       submittedOpRef.current === opKey ||
       isSubmitting ||
       isReconciling ||
+      pendingWriteVerify ||
       pendingDeleteVerification ||
       verificationWarning ||
       reconciliationNotice
@@ -1002,9 +992,9 @@ function AnnouncementsContent({
           tone="default"
         />
         <WardenStatCard
-          title="Warden Only"
-          value={stats.wardenOnly}
-          description="Audience restricted to WAR001"
+          title="Targeted Audiences"
+          value={stats.targeted}
+          description={`${stats.studentTargeted} student • ${stats.facultyTargeted} faculty • ${stats.wardenOnly} warden`}
           icon={Megaphone}
           tone="warning"
         />
@@ -1013,11 +1003,12 @@ function AnnouncementsContent({
       <div className="warden-ann-info-note" role="note">
         <Info size={16} />
         <span>
-          <code>api.getAnnouncements()</code> returns announcements whose target audience includes{' '}
-          <strong>{user.id}</strong> (<code>all</code> and <code>warden</code>). Announcements
-          published with audience <code>student</code> or <code>faculty</code> send notifications to
-          those recipients without appearing in your Warden list, and edits/deletes are restricted to
-          your own authored records (<code>authorId === {user.id}</code>).
+          <code>api.getAnnouncements()</code> returns notices addressed to{' '}
+          <strong>{user.id}</strong> (<code>all</code> and <code>warden</code>) plus every
+          announcement authored by you across all audiences (<code>all</code>, <code>student</code>,{' '}
+          <code>faculty</code>, and <code>warden</code>). Author readback confirms shared-storage
+          persistence only—not recipient delivery—and edits/deletes remain restricted to{' '}
+          <code>authorId === {user.id}</code>.
         </span>
       </div>
 
@@ -1098,8 +1089,10 @@ function AnnouncementsContent({
               value={audienceFilter}
               onChange={(event) => setAudienceFilter(event.target.value)}
             >
-              <option value="All">All Visible Audiences</option>
+              <option value="All">All Audiences</option>
               <option value="all">All Campus (all)</option>
+              <option value="student">Students Only (student)</option>
+              <option value="faculty">Faculty Only (faculty)</option>
               <option value="warden">Warden Only (warden)</option>
             </select>
 
@@ -1143,8 +1136,8 @@ function AnnouncementsContent({
         {announcements.length === 0 ? (
           <WardenStateNotice
             variant="empty"
-            title="No visible announcements available"
-            description={`api.getAnnouncements() returned 0 records visible to ${user.id}. No announcements for "all" or "warden" audiences have been recorded in shared storage yet, or coordinated cutover (uv_shared_cutover.announcements) and shared-data adoption may still be pending.`}
+            title="No announcements found in shared storage"
+            description={`api.getAnnouncements() returned 0 records addressed to or authored by ${user.id}. Publish a new announcement above once shared workflow cutover (uv_shared_cutover.announcements) is enabled, or refresh if records were recently created.`}
             action={(
               <>
                 <button type="button" className="warden-btn" onClick={onRefresh}>
