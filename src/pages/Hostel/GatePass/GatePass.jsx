@@ -64,6 +64,7 @@ function mapGatePassRecord(pass) {
   return {
     id: pass.id,
     reason: pass.reason || pass.description || '',
+    remarks: typeof pass.remarks === 'string' ? pass.remarks.trim() : '',
     destination: pass.destination || '',
     departureAt,
     returnAt,
@@ -695,6 +696,12 @@ function GatePass() {
                       <span className="gate-pass-reason-label">Purpose / Reason</span>
                       <p className="gate-pass-reason">{pass.reason}</p>
                     </div>
+                    {pass.remarks && (
+                      <div className="gate-pass-reason-wrapper">
+                        <span className="gate-pass-reason-label">Warden Remarks</span>
+                        <p className="gate-pass-reason">{pass.remarks}</p>
+                      </div>
+                    )}
                   </div>
 
                   {/* Timing Details Grid */}

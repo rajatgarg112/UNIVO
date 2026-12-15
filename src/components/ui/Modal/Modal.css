@@ -85,3 +85,15 @@
   overflow-y: auto;
   flex: 1;
 }
+
+/* Staff dialogs render under body. Faculty forms retain their navy surface,
+   while Warden fields and labels already switch to the light palette. */
+body.light-theme .modal-content:has(.faculty-modal-form, .faculty-modal-body) .modal-title,
+body.light-theme .modal-content .faculty-modal-name {
+  color: #f8fafc;
+}
+
+body.light-theme .modal-content:has(.warden-modal-body) {
+  background: #fff;
+  border-color: #e2e8f0;
+}

@@ -6,7 +6,7 @@ Implemented: three demo roles, validated credentials, canonical account IDs, san
 
 **Frontend demonstration, not production security:** credentials are intentionally shipped in client code. LocalStorage can be changed by the browser owner; route guards are UI boundaries, not a secure authorization system. No backend, password recovery service, real registration, or secure identity verification is provided. Do not use real credentials or sensitive records. Passwords are excluded from `uv_auth`; AuthContext session updates accept only `name`, `email`, and `avatar`. Login always validates the fixed demo credentials, even if a contact email is edited. Invalid/old sessions (including the previous erroneous STUDENT001 identity) require login again. If storage is unavailable, auth works in memory only.
 
-The shared UniversityDataProvider is active. Student personal edits use the shared student record. [Fresh demo startup](STUDENT_DATA_MIGRATION.md#fresh-demo) enables attendance, assignments and notes only on an empty origin. Existing installations require separate cutover review.
+The shared UniversityDataProvider is active. Student personal edits use the shared student record. [Fresh demo startup](STUDENT_DATA_MIGRATION.md#fresh-demo) enables attendance, assignments, notes, announcements, rooms, gatePasses and complaints individually on an entirely empty origin. Existing installations require [operator review](STUDENT_DATA_MIGRATION.md#operator-procedure). Keep all demo roles in one browser profile on the same origin. LocalStorage cannot coordinate across devices or serialize concurrent edits.
 
 ## Ownership
 
@@ -80,15 +80,15 @@ Preserve all existing red, white, navy and dark styling. Do not replace App.css 
 
 ## Shared contracts and handoff
 
-[SHARED_DATA_API.md](SHARED_DATA_API.md) lists the implemented signatures, permissions and minimal portal follow-up. [STUDENT_DATA_MIGRATION.md](STUDENT_DATA_MIGRATION.md) describes verified backups, migration review, validation and explicit per-workflow activation. Use `useUniversityData()` for business records. Keep `getStudentSubmissions(studentId)` and the pending Warden queue contract intact. Never infer recipient delivery from an author's own readback.
+[SHARED_DATA_API.md](SHARED_DATA_API.md) lists the implemented signatures, permissions and portal behavior. [STUDENT_DATA_MIGRATION.md](STUDENT_DATA_MIGRATION.md) describes verified backups, migration review, validation and explicit per-workflow activation. Use `useUniversityData()` for business records. Keep `getStudentSubmissions(studentId)` and the pending Warden queue contract intact. Never infer recipient delivery from an author's own readback.
 
 - Arnav owns shared services, reconciliation, notification routes and cutover decisions. Library belongs to Arnav.
-- Tanvi owns Student pages outside Library. Review the three coordinated profile consumers and confirm the baseline and daily attendance do not overlap. Keep the existing assignment and submission integration.
+- Tanvi owns Student pages outside Library. Keep shared contact details authoritative across fresh logins. Confirm ownership and baseline overlap before using historical attendance. Keep the existing assignment and submission integration.
 - Rajat owns Faculty UI. Pranav owns Warden announcement verification, audience filters and the history/return UI. Keep business changes coordinated with those owners.
 
 ## Git workflow
 
-Integration baseline `a97adbd` on `arnav-changes`. Submit reviewed changes to `develop` and promote to `main` only after team review and integration verification. Exclude generated dist and node_modules.
+Task 4B integration baseline `e25b82a8c79d87261f6d2377b5878810c0316d70` on `arnav-changes`. See [verification and remaining legacy review](WORKFLOW_READINESS.md). Submit reviewed changes to `develop` and promote to `main` only after team review and integration verification. Exclude generated dist and node_modules.
 
 ## Verification commands
 

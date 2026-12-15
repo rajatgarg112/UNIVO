@@ -5,7 +5,7 @@ import blocks from '../data/hostelBlocks.json' with { type: 'json' };
 import attendance from '../data/attendance.json' with { type: 'json' };
 import { classIdFor, requireValue } from './universityService.js';
 import { consistentRoom, isObsoleteLabel, resolveRoom, unique } from './studentRecords.js';
-import { backUp, DATA_KEY, FLAGS_KEY, legacyKeys, persistMigration, prepareStorage, snapshot } from './storage.js';
+import { backUp, DATA_KEY, FLAGS_KEY, legacyKeys, persistMigration, prepareStorage } from './storage.js';
 
 const workflows = [...Object.keys(legacyKeys), 'announcements'];
 const record = value => value && typeof value === 'object' && !Array.isArray(value);
@@ -239,10 +239,13 @@ export function migrateLegacyData(storage, { apply = false, links = {} } = {}) {
   return report;
 }
 
-export function activateWorkflow(storage, workflow, { verified = false, archiveOnly = [] } = {}) {
+export function activateWorkflow(storage, workflow, { verified = false, archiveOnly = [], expected } = {}) {
   requireValue(verified === true && Array.isArray(archiveOnly) && workflows.includes(workflow), 'Verify a supported workflow first');
-  const before = snapshot(storage);
-  const report = migrateLegacyData(storage);
+  const { plan: { before }, report } = planMigration(storage, {});
+  // Compare the very snapshot being validated and backed up, so a new opt-out
+  // cannot become part of a fresh demo's activation plan between two reads.
+  requireValue(!expected || JSON.stringify(before) === JSON.stringify(expected),
+    'Storage changed during demo setup. Review before activation.');
   const needed = ['gatePasses', 'complaints'].includes(workflow) ? [workflow, 'rooms'] : [workflow];
   const blocking = report.issues.filter(item => needed.includes(item.workflow) &&
     (item.source === DATA_KEY || item.workflow !== workflow || !archiveOnly.includes(item.id)));
@@ -251,7 +254,9 @@ export function activateWorkflow(storage, workflow, { verified = false, archiveO
     'Complete migration and resolve issues before activation');
   if (report.flags[workflow]) return null;
   const backup = backUp(storage, before);
-  storage.setItem(FLAGS_KEY, JSON.stringify({ ...report.flags, [workflow]: true }));
+  const next = JSON.stringify({ ...report.flags, [workflow]: true });
+  storage.setItem(FLAGS_KEY, next);
+  requireValue(storage.getItem(FLAGS_KEY) === next, 'Storage changed or workflow activation failed. Review flags.');
   return backup;
 }
 
@@ -265,16 +270,14 @@ export function initializeFreshDemo(storage) {
   const subject = unique(attendance.subjects, 'code', 'CS301');
   requireValue(report.origin === 'fresh' && !report.issues.length && !report.profileIssues.length &&
     !report.imports.length && student && classIdFor(student) === 'Computer Science:6:A' &&
-    subject?.faculty === 'Dr. Priya Nair' && storage.length === 0, 'Demo setup needs review.');
+    subject?.faculty === 'Dr. Priya Nair' && resolveRoom(data, student)?.blockId === 'alpha' &&
+    storage.length === 0, 'Demo setup needs review.');
 
   persistMigration(storage, plan);
   const expected = { ...plan.before, [DATA_KEY]: JSON.stringify(plan.envelope) };
   const flags = {};
-  for (const workflow of ['attendance', 'assignments', 'notes']) {
-    // Do not merge demo defaults over a concurrent edit or an explicit opt-out.
-    requireValue(JSON.stringify(snapshot(storage)) === JSON.stringify(expected),
-      'Storage changed during demo setup. Review before activation.');
-    activateWorkflow(storage, workflow, { verified: true });
+  for (const workflow of ['attendance', 'assignments', 'notes', 'announcements', 'rooms', 'gatePasses', 'complaints']) {
+    activateWorkflow(storage, workflow, { verified: true, expected });
     flags[workflow] = true;
     expected[FLAGS_KEY] = JSON.stringify(flags);
   }
