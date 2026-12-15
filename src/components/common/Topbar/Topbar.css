@@ -89,9 +89,16 @@ body.light-theme .topbar-dropdown-item:hover {
 
 .topbar-right-controls {
   margin-left: auto;
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 12px;
+}
+
+.topbar-search-container {
+  position: relative;
+  width: 320px;
+  min-width: 0;
 }
 
 .topbar-search {
@@ -370,15 +377,22 @@ body.light-theme .topbar-dropdown-item:hover {
 
   .topbar-title {
     font-size: 15px;
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
-  .topbar-search {
+  .topbar-search-container {
     max-width: 200px;
   }
 }
 
 @media (max-width: 480px) {
-  .topbar-search {
+  .topbar-search-container {
     display: none;
+  }
+
+  .topbar-right-controls {
+    flex-shrink: 0;
   }
 }

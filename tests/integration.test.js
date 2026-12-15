@@ -246,6 +246,7 @@ test('dry run distinguishes fresh, legacy and shared, archives semester totals w
   assert.equal(preview.origin, 'legacy');
   assert.deepEqual(f.map, before);
   assert.deepEqual(preview.imports, [{ workflow:'attendance', id:'aggregate archive' }]);
+  assert.equal(preview.issues.length, 22);
   assert.equal(preview.issues.length, attendance.subjects.length + assignments.length + notes.length + complaints.length + 1);
   const applied = migrateLegacyData(f.storage, { apply:true });
   for (const [key, value] of before) {
@@ -389,19 +390,22 @@ test('a concurrent source change during backup stops migration before the shared
   assert.deepEqual(JSON.parse(f.backups()[0][legacyKeys.attendance]), history);
 });
 
+const demoGates = ['attendance', 'assignments', 'notes', 'announcements', 'rooms', 'gatePasses', 'complaints'];
+const enabledThrough = count => Object.fromEntries(demoGates.slice(0, count).map(key => [key, true]));
+
 test('empty browser startup enables only verified demo workflows once, without academic records', () => {
   const f = fixture();
   initializeFreshDemo(f.storage);
-  assert.deepEqual(f.read(FLAGS_KEY), { attendance:true, assignments:true, notes:true });
+  assert.deepEqual(f.read(FLAGS_KEY), enabledThrough(7));
   assert.equal(f.data().integration.origin, 'fresh');
   assert.deepEqual(migrateLegacyData(f.storage).issues, []);
   for (const key of ['attendance','assignments','submissions','notes','announcements','gatePasses','complaints','notifications']) {
     assert.deepEqual(f.data()[key], []);
   }
   assert.equal(f.data().attendanceHistory, undefined);
-  assert.deepEqual(f.backups().map(b => JSON.parse(b[FLAGS_KEY])), [
-    null, { attendance:true }, { attendance:true, assignments:true },
-  ]);
+  assert.deepEqual(f.backups().map(b => JSON.parse(b[FLAGS_KEY])),
+    demoGates.map((_, i) => i === 0 ? null : enabledThrough(i)));
+  for (const backup of f.backups()) assert.equal(backup[DATA_KEY], f.storage.getItem(DATA_KEY));
   const before = new Map(f.map);
   initializeFreshDemo(f.storage);
   assert.deepEqual(f.map, before);
@@ -478,4 +482,120 @@ test('demo setup stops if another writer configures flags between activations', 
   assert.throws(() => initializeFreshDemo(f.storage), /Storage changed/);
   assert.deepEqual(f.read(FLAGS_KEY), { assignments:false, attendance:true });
   assert.equal(f.backups().length, 1);
+});
+
+test('an opt-out arriving during the activation snapshot cannot be adopted and overwritten', () => {
+  const f = fixture();
+  const read = f.storage.getItem;
+  const configured = { attendance:true, assignments:false };
+  f.storage.getItem = key => {
+    const value = read(key);
+    if (key === legacyKeys.complaints && read(FLAGS_KEY) === '{"attendance":true}') {
+      f.put(FLAGS_KEY, configured);
+    }
+    return value;
+  };
+  assert.throws(() => initializeFreshDemo(f.storage), /storage changed/i);
+  assert.deepEqual(f.read(FLAGS_KEY), configured);
+  assert.equal(f.data().integration.origin, 'fresh');
+});
+
+test('backup failure at any new gate stops at the last verified flag and never resumes on reload', () => {
+  for (let count = 3; count < demoGates.length; count++) {
+    const f = fixture();
+    const write = f.storage.setItem;
+    f.storage.setItem = (key, raw) => {
+      if (key.startsWith('uv_shared_backup_') && f.backups().length === count) throw new Error('quota');
+      write(key, raw);
+    };
+    assert.throws(() => initializeFreshDemo(f.storage), /quota/);
+    assert.deepEqual(f.read(FLAGS_KEY), enabledThrough(count));
+    assert.equal(f.backups().length, count);
+    const before = new Map(f.map);
+    f.storage.setItem = write;
+    initializeFreshDemo(f.storage);
+    assert.deepEqual(f.map, before);
+  }
+});
+
+test('a dropped final flag write is detected even without another activation', () => {
+  const f = fixture();
+  const write = f.storage.setItem;
+  f.storage.setItem = (key, raw) => {
+    if (key !== FLAGS_KEY || !JSON.parse(raw).complaints) write(key, raw);
+  };
+  assert.throws(() => initializeFreshDemo(f.storage), /activation failed/);
+  assert.deepEqual(f.read(FLAGS_KEY), enabledThrough(6));
+  assert.equal(f.backups().length, 7);
+});
+
+test('operator upgrades preserve pre-4A and 4A data, academic work and unrelated opt-outs', () => {
+  for (const count of [0, 3]) {
+    const f = fixture();
+    const student = f.as();
+    assert.ok(student.updateStudentProfile({ bio:'Existing edit' }).success);
+    if (count) {
+      f.put(FLAGS_KEY, { ...enabledThrough(count), announcements:false });
+      const faculty = f.as('faculty');
+      assert.ok(faculty.markAttendance([{ ...owner, subjectId:'CS301', studentId:'STU001',
+        status:'present', date:'2026-01-01' }]).success);
+      assert.ok(faculty.createNote({ ...owner, title:'Kept', subjectId:'CS301' }).success);
+    }
+    const before = new Map(f.map);
+    initializeFreshDemo(f.storage);
+    assert.deepEqual(f.map, before);
+    assert.equal(migrateLegacyData(f.storage, { apply:true }).backup, null);
+    for (const gate of demoGates.slice(count)) {
+      if (f.read(FLAGS_KEY)?.[gate] === false) continue;
+      const flags = f.storage.getItem(FLAGS_KEY);
+      const backup = activateWorkflow(f.storage, gate, { verified:true });
+      assert.equal(f.read(backup)[FLAGS_KEY], flags);
+      assert.equal(activateWorkflow(f.storage, gate, { verified:true }), null);
+    }
+    assert.deepEqual(f.read(FLAGS_KEY), { ...enabledThrough(7), announcements:count === 0 });
+    assert.equal(f.storage.getItem(DATA_KEY), before.get(DATA_KEY));
+  }
+});
+
+test('unresolved room dependencies block both hostel gates even with an archive waiver', () => {
+  const f = fixture();
+  f.as();
+  f.put(legacyKeys.rooms, [{ id:'STU001', hostelRoom:'A-999' }]);
+  const before = new Map(f.map);
+  for (const gate of ['gatePasses', 'complaints']) {
+    assert.throws(() => activateWorkflow(f.storage, gate, { verified:true, archiveOnly:['STU001'] }), /resolve issues/);
+  }
+  assert.deepEqual(f.map, before);
+});
+
+test('fresh hostel requests reject wrong roles, skipped states and terminal changes without side effects', () => {
+  const f = fixture();
+  initializeFreshDemo(f.storage);
+  const student = f.as(), warden = f.as('warden');
+  const gate = student.createGatePass({ reason:'Visit', departureAt:'2099-01-01', returnAt:'2099-01-02' }).data;
+  const complaint = student.createComplaint({ description:'Broken lamp' }).data;
+  const reject = fn => {
+    const before = f.storage.getItem(DATA_KEY);
+    assert.equal(fn().success, false);
+    assert.equal(f.storage.getItem(DATA_KEY), before);
+  };
+  for (const api of [student, f.as('faculty'), f.as('warden','WAR002')]) {
+    reject(() => api.updateGatePassStatus(gate.id, 'approved', 'OK'));
+    reject(() => api.updateComplaintStatus(complaint.id, 'in_progress', 'Assigned'));
+    assert.deepEqual(api.getHostelComplaints(), []);
+  }
+  reject(() => f.as('student','STU007').cancelGatePass(gate.id));
+  reject(() => f.as('student','STU007').deleteComplaint(complaint.id));
+  reject(() => warden.updateGatePassStatus(gate.id, 'returned', 'Early'));
+  reject(() => warden.updateComplaintStatus(complaint.id, 'resolved', 'Skipped'));
+  reject(() => warden.updateComplaintStatus(complaint.id, 'in_progress', ' '));
+  assert.ok(warden.updateGatePassStatus(gate.id, 'approved', 'OK').success);
+  reject(() => student.cancelGatePass(gate.id));
+  for (const status of ['in_progress', 'resolved', 'closed']) {
+    assert.ok(warden.updateComplaintStatus(complaint.id, status, status + ' remarks').success);
+  }
+  reject(() => warden.updateComplaintStatus(complaint.id, 'in_progress', 'Reopen'));
+  reject(() => student.updateComplaint(complaint.id, { description:'Edited' }));
+  assert.equal(student.getStudentComplaints('STU001')[0].resolution, 'resolved remarks');
+  assert.deepEqual(f.as('faculty').getNotifications(), []);
 });
