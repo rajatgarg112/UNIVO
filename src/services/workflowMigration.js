@@ -171,7 +171,11 @@ function planMigration(storage, links) {
     }
   }
   for (const student of data.students) {
-    if (!unique(data.students, 'id', student.id) || !resolveRoom(data, student)) {
+    const hasAllocation = Boolean(
+      (typeof student.roomId === 'string' && student.roomId.trim()) ||
+      (typeof student.hostelRoom === 'string' && student.hostelRoom.trim())
+    );
+    if (!unique(data.students, 'id', student.id) || (hasAllocation && !resolveRoom(data, student))) {
       issue('rooms', student.id, 'Unresolved student or allocation');
     }
   }

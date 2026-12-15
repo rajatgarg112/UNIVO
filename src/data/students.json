@@ -20,10 +20,27 @@
     "parentPhone": "+91 97654 32100",
     "hostelRoom": "A-102",
     "roomId": "rm-alpha-102",
-    "skills": ["Python", "React.js", "Machine Learning", "SQL", "Docker"],
-    "certificates": ["AWS Cloud Practitioner", "Google Data Analytics", "Coursera ML Specialization"],
-    "achievements": ["Smart India Hackathon 2024 Finalist", "University Rank 2 - Sem 4", "Best Project Award - AI Lab"],
-    "socialLinks": { "linkedin": "https://linkedin.com/in/aryansharma", "github": "https://github.com/aryansharma" },
+    "skills": [
+      "Python",
+      "React.js",
+      "Machine Learning",
+      "SQL",
+      "Docker"
+    ],
+    "certificates": [
+      "AWS Cloud Practitioner",
+      "Google Data Analytics",
+      "Coursera ML Specialization"
+    ],
+    "achievements": [
+      "Smart India Hackathon 2024 Finalist",
+      "University Rank 2 - Sem 4",
+      "Best Project Award - AI Lab"
+    ],
+    "socialLinks": {
+      "linkedin": "https://linkedin.com/in/aryansharma",
+      "github": "https://github.com/aryansharma"
+    },
     "joinedDate": "2021-08-01"
   },
   {
@@ -47,10 +64,26 @@
     "parentPhone": "+91 90123 45678",
     "hostelRoom": "G-102",
     "roomId": "rm-gamma-102",
-    "skills": ["Java", "Spring Boot", "Angular", "MySQL", "Kubernetes"],
-    "certificates": ["Oracle Java SE 11 Developer", "Microsoft Azure Fundamentals"],
-    "achievements": ["Hackathon Winner - CodeFest 2024", "Published Paper in IJCS Journal", "Cultural Secretary 2023-24"],
-    "socialLinks": { "linkedin": "https://linkedin.com/in/priyanair", "github": "https://github.com/priyanair" },
+    "skills": [
+      "Java",
+      "Spring Boot",
+      "Angular",
+      "MySQL",
+      "Kubernetes"
+    ],
+    "certificates": [
+      "Oracle Java SE 11 Developer",
+      "Microsoft Azure Fundamentals"
+    ],
+    "achievements": [
+      "Hackathon Winner - CodeFest 2024",
+      "Published Paper in IJCS Journal",
+      "Cultural Secretary 2023-24"
+    ],
+    "socialLinks": {
+      "linkedin": "https://linkedin.com/in/priyanair",
+      "github": "https://github.com/priyanair"
+    },
     "joinedDate": "2021-08-01"
   },
   {
@@ -74,10 +107,25 @@
     "parentPhone": "+91 86543 21098",
     "hostelRoom": "B-102",
     "roomId": "rm-beta-102",
-    "skills": ["AutoCAD", "SolidWorks", "ANSYS", "MATLAB", "Welding"],
-    "certificates": ["CAD Design Professional", "Six Sigma Yellow Belt"],
-    "achievements": ["SAE India Go-Kart Design 3rd Place", "Best Welder Award - Workshop 2023"],
-    "socialLinks": { "linkedin": "https://linkedin.com/in/rohitmehta", "github": "https://github.com/rohitmehta" },
+    "skills": [
+      "AutoCAD",
+      "SolidWorks",
+      "ANSYS",
+      "MATLAB",
+      "Welding"
+    ],
+    "certificates": [
+      "CAD Design Professional",
+      "Six Sigma Yellow Belt"
+    ],
+    "achievements": [
+      "SAE India Go-Kart Design 3rd Place",
+      "Best Welder Award - Workshop 2023"
+    ],
+    "socialLinks": {
+      "linkedin": "https://linkedin.com/in/rohitmehta",
+      "github": "https://github.com/rohitmehta"
+    },
     "joinedDate": "2022-08-01"
   },
   {
@@ -101,10 +149,26 @@
     "parentPhone": "+91 98776 54321",
     "hostelRoom": "G-102",
     "roomId": "rm-gamma-102",
-    "skills": ["VLSI Design", "Embedded C", "Arduino", "PCB Design", "Python"],
-    "certificates": ["Texas Instruments Embedded Systems", "NPTEL Digital Circuits - Elite"],
-    "achievements": ["University Topper - Sem 5", "IEEE Best Paper Award 2024", "Robotics Club President"],
-    "socialLinks": { "linkedin": "https://linkedin.com/in/ananyareddy", "github": "https://github.com/ananyareddy" },
+    "skills": [
+      "VLSI Design",
+      "Embedded C",
+      "Arduino",
+      "PCB Design",
+      "Python"
+    ],
+    "certificates": [
+      "Texas Instruments Embedded Systems",
+      "NPTEL Digital Circuits - Elite"
+    ],
+    "achievements": [
+      "University Topper - Sem 5",
+      "IEEE Best Paper Award 2024",
+      "Robotics Club President"
+    ],
+    "socialLinks": {
+      "linkedin": "https://linkedin.com/in/ananyareddy",
+      "github": "https://github.com/ananyareddy"
+    },
     "joinedDate": "2021-08-01"
   },
   {
@@ -128,10 +192,23 @@
     "parentPhone": "+91 75432 10987",
     "hostelRoom": "B-105",
     "roomId": "rm-beta-105",
-    "skills": ["AutoCAD Civil 3D", "STAAD Pro", "Revit", "MS Project"],
-    "certificates": ["AutoCAD Civil 3D Certified", "Construction Safety Certificate"],
-    "achievements": ["State Level Bridge Model Competition - Runner Up"],
-    "socialLinks": { "linkedin": "https://linkedin.com/in/karansingh", "github": "" },
+    "skills": [
+      "AutoCAD Civil 3D",
+      "STAAD Pro",
+      "Revit",
+      "MS Project"
+    ],
+    "certificates": [
+      "AutoCAD Civil 3D Certified",
+      "Construction Safety Certificate"
+    ],
+    "achievements": [
+      "State Level Bridge Model Competition - Runner Up"
+    ],
+    "socialLinks": {
+      "linkedin": "https://linkedin.com/in/karansingh",
+      "github": ""
+    },
     "joinedDate": "2022-08-01"
   },
   {
@@ -155,10 +232,26 @@
     "parentPhone": "+91 84321 09876",
     "hostelRoom": "G-104",
     "roomId": "rm-gamma-104",
-    "skills": ["Financial Modeling", "Market Research", "Excel", "Tableau", "Public Speaking"],
-    "certificates": ["CFA Level 1 Candidate", "Google Analytics Certified", "PMP Foundation"],
-    "achievements": ["Best Business Plan - E-Cell Conclave 2024", "National Case Study Champion - IIM B-Fest"],
-    "socialLinks": { "linkedin": "https://linkedin.com/in/snehapillai", "github": "" },
+    "skills": [
+      "Financial Modeling",
+      "Market Research",
+      "Excel",
+      "Tableau",
+      "Public Speaking"
+    ],
+    "certificates": [
+      "CFA Level 1 Candidate",
+      "Google Analytics Certified",
+      "PMP Foundation"
+    ],
+    "achievements": [
+      "Best Business Plan - E-Cell Conclave 2024",
+      "National Case Study Champion - IIM B-Fest"
+    ],
+    "socialLinks": {
+      "linkedin": "https://linkedin.com/in/snehapillai",
+      "github": ""
+    },
     "joinedDate": "2023-07-15"
   },
   {
@@ -182,10 +275,28 @@
     "parentPhone": "+91 93210 98765",
     "hostelRoom": "A-102",
     "roomId": "rm-alpha-102",
-    "skills": ["Node.js", "MongoDB", "React Native", "GraphQL", "AWS", "System Design"],
-    "certificates": ["AWS Solutions Architect Associate", "Meta React Developer", "MongoDB Developer"],
-    "achievements": ["Placed at Amazon SDE-1", "Open Source Contributor 500+ stars", "Technical Head - Coding Club 2023"],
-    "socialLinks": { "linkedin": "https://linkedin.com/in/vikrampatel", "github": "https://github.com/vikrampatel" },
+    "skills": [
+      "Node.js",
+      "MongoDB",
+      "React Native",
+      "GraphQL",
+      "AWS",
+      "System Design"
+    ],
+    "certificates": [
+      "AWS Solutions Architect Associate",
+      "Meta React Developer",
+      "MongoDB Developer"
+    ],
+    "achievements": [
+      "Placed at Amazon SDE-1",
+      "Open Source Contributor 500+ stars",
+      "Technical Head - Coding Club 2023"
+    ],
+    "socialLinks": {
+      "linkedin": "https://linkedin.com/in/vikrampatel",
+      "github": "https://github.com/vikrampatel"
+    },
     "joinedDate": "2020-08-01"
   },
   {
@@ -209,10 +320,774 @@
     "parentPhone": "+91 72109 87654",
     "hostelRoom": "D-102",
     "roomId": "rm-delta-102",
-    "skills": ["Signal Processing", "MATLAB", "IoT", "Raspberry Pi", "C++"],
-    "certificates": ["NPTEL IoT - Gold Medal", "ARM Cortex-M Programming"],
-    "achievements": ["University Gold Medalist - Sem 1 2 3", "ISRO Young Scientist Award Nominee", "NSS Best Volunteer 2023"],
-    "socialLinks": { "linkedin": "https://linkedin.com/in/meeraiyer", "github": "https://github.com/meeraiyer" },
+    "skills": [
+      "Signal Processing",
+      "MATLAB",
+      "IoT",
+      "Raspberry Pi",
+      "C++"
+    ],
+    "certificates": [
+      "NPTEL IoT - Gold Medal",
+      "ARM Cortex-M Programming"
+    ],
+    "achievements": [
+      "University Gold Medalist - Sem 1 2 3",
+      "ISRO Young Scientist Award Nominee",
+      "NSS Best Volunteer 2023"
+    ],
+    "socialLinks": {
+      "linkedin": "https://linkedin.com/in/meeraiyer",
+      "github": "https://github.com/meeraiyer"
+    },
     "joinedDate": "2022-08-01"
+  },
+  {
+    "id": "STU009",
+    "name": "Aarav Malhotra",
+    "rollNo": "CS2021121",
+    "email": "aarav.malhotra@universityverse.edu.in",
+    "phone": "+91 90000 10009",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "A",
+    "cgpa": 8.6,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "Java",
+      "Data Structures",
+      "SQL"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU010",
+    "name": "Ishita Kapoor",
+    "rollNo": "CS2021122",
+    "email": "ishita.kapoor@universityverse.edu.in",
+    "phone": "+91 90000 10010",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "A",
+    "cgpa": 9.1,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "Python",
+      "Machine Learning",
+      "React"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU011",
+    "name": "Devansh Bhatia",
+    "rollNo": "CS2021123",
+    "email": "devansh.bhatia@universityverse.edu.in",
+    "phone": "+91 90000 10011",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "A",
+    "cgpa": 7.8,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "C++",
+      "Algorithms",
+      "Git"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU012",
+    "name": "Saanvi Khanna",
+    "rollNo": "CS2021124",
+    "email": "saanvi.khanna@universityverse.edu.in",
+    "phone": "+91 90000 10012",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "A",
+    "cgpa": 8.9,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "JavaScript",
+      "DBMS",
+      "Problem Solving"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU013",
+    "name": "Aditya Menon",
+    "rollNo": "CS2021125",
+    "email": "aditya.menon@universityverse.edu.in",
+    "phone": "+91 90000 10013",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "A",
+    "cgpa": 8.2,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "Python",
+      "Cloud Basics",
+      "Linux"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU014",
+    "name": "Anika Joshi",
+    "rollNo": "CS2021126",
+    "email": "anika.joshi@universityverse.edu.in",
+    "phone": "+91 90000 10014",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "A",
+    "cgpa": 9.3,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "Java",
+      "Data Structures",
+      "SQL"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU015",
+    "name": "Kabir Arora",
+    "rollNo": "CS2021127",
+    "email": "kabir.arora@universityverse.edu.in",
+    "phone": "+91 90000 10015",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "A",
+    "cgpa": 7.6,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "Python",
+      "Machine Learning",
+      "React"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU016",
+    "name": "Myra Das",
+    "rollNo": "CS2021128",
+    "email": "myra.das@universityverse.edu.in",
+    "phone": "+91 90000 10016",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "A",
+    "cgpa": 8.8,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "C++",
+      "Algorithms",
+      "Git"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU017",
+    "name": "Reyansh Gupta",
+    "rollNo": "CS2021129",
+    "email": "reyansh.gupta@universityverse.edu.in",
+    "phone": "+91 90000 10017",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "A",
+    "cgpa": 8.0,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "JavaScript",
+      "DBMS",
+      "Problem Solving"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU018",
+    "name": "Aadhya Iyer",
+    "rollNo": "CS2021130",
+    "email": "aadhya.iyer@universityverse.edu.in",
+    "phone": "+91 90000 10018",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "A",
+    "cgpa": 9.0,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "Python",
+      "Cloud Basics",
+      "Linux"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU019",
+    "name": "Vihaan Sethi",
+    "rollNo": "CS2021131",
+    "email": "vihaan.sethi@universityverse.edu.in",
+    "phone": "+91 90000 10019",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "A",
+    "cgpa": 7.9,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "Java",
+      "Data Structures",
+      "SQL"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU020",
+    "name": "Arjun Chawla",
+    "rollNo": "CS2021132",
+    "email": "arjun.chawla@universityverse.edu.in",
+    "phone": "+91 90000 10020",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "B",
+    "cgpa": 8.4,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "Python",
+      "Machine Learning",
+      "React"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU021",
+    "name": "Diya Shah",
+    "rollNo": "CS2021133",
+    "email": "diya.shah@universityverse.edu.in",
+    "phone": "+91 90000 10021",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "B",
+    "cgpa": 9.2,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "C++",
+      "Algorithms",
+      "Git"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU022",
+    "name": "Rudra Nair",
+    "rollNo": "CS2021134",
+    "email": "rudra.nair@universityverse.edu.in",
+    "phone": "+91 90000 10022",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "B",
+    "cgpa": 7.7,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "JavaScript",
+      "DBMS",
+      "Problem Solving"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU023",
+    "name": "Kiara Mehta",
+    "rollNo": "CS2021135",
+    "email": "kiara.mehta@universityverse.edu.in",
+    "phone": "+91 90000 10023",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "B",
+    "cgpa": 8.7,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "Python",
+      "Cloud Basics",
+      "Linux"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU024",
+    "name": "Atharv Rao",
+    "rollNo": "CS2021136",
+    "email": "atharv.rao@universityverse.edu.in",
+    "phone": "+91 90000 10024",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "B",
+    "cgpa": 8.1,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "Java",
+      "Data Structures",
+      "SQL"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU025",
+    "name": "Navya Reddy",
+    "rollNo": "CS2021137",
+    "email": "navya.reddy@universityverse.edu.in",
+    "phone": "+91 90000 10025",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "B",
+    "cgpa": 9.4,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "Python",
+      "Machine Learning",
+      "React"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU026",
+    "name": "Krish Verma",
+    "rollNo": "CS2021138",
+    "email": "krish.verma@universityverse.edu.in",
+    "phone": "+91 90000 10026",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "B",
+    "cgpa": 7.5,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "C++",
+      "Algorithms",
+      "Git"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU027",
+    "name": "Pari Anand",
+    "rollNo": "CS2021139",
+    "email": "pari.anand@universityverse.edu.in",
+    "phone": "+91 90000 10027",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "B",
+    "cgpa": 8.6,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "JavaScript",
+      "DBMS",
+      "Problem Solving"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU028",
+    "name": "Dhruv Singhania",
+    "rollNo": "CS2021140",
+    "email": "dhruv.singhania@universityverse.edu.in",
+    "phone": "+91 90000 10028",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "B",
+    "cgpa": 8.3,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "Python",
+      "Cloud Basics",
+      "Linux"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU029",
+    "name": "Tara Mukherjee",
+    "rollNo": "CS2021141",
+    "email": "tara.mukherjee@universityverse.edu.in",
+    "phone": "+91 90000 10029",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "B",
+    "cgpa": 9.1,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "Java",
+      "Data Structures",
+      "SQL"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
+  },
+  {
+    "id": "STU030",
+    "name": "Yash Oberoi",
+    "rollNo": "CS2021142",
+    "email": "yash.oberoi@universityverse.edu.in",
+    "phone": "+91 90000 10030",
+    "avatar": "",
+    "department": "Computer Science",
+    "semester": 6,
+    "year": 3,
+    "section": "B",
+    "cgpa": 7.8,
+    "totalCredits": 180,
+    "completedCredits": 132,
+    "address": "",
+    "dob": "",
+    "bloodGroup": "",
+    "parentName": "",
+    "parentPhone": "",
+    "hostelRoom": "",
+    "roomId": null,
+    "skills": [
+      "Python",
+      "Machine Learning",
+      "React"
+    ],
+    "certificates": [],
+    "achievements": [],
+    "socialLinks": {
+      "linkedin": "",
+      "github": ""
+    },
+    "joinedDate": "2021-08-01"
   }
 ]

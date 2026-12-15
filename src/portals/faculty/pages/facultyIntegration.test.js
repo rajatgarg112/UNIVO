@@ -385,3 +385,39 @@ test('Phase 6: Faculty notifications are recipient-scoped and navigation stays i
   assert.ok(allPaths.includes('/faculty/dashboard'));
   assert.ok(allPaths.includes('/faculty/announcements'));
 });
+
+test('FAC001 sees 24 CS Sem 6 students (12 Sec A, 12 Sec B), search/class filters work, and Warden allocations stay unchanged', () => {
+  const { as } = createIsolatedFixture();
+  const facultyApi = as('faculty', 'FAC001', 'Dr. Priya Nair');
+
+  const classes = facultyApi.getFacultyClasses();
+  assert.deepEqual(classes, ['Computer Science:6:A', 'Computer Science:6:B']);
+
+  const allFacultyStudents = facultyApi.getStudents();
+  assert.equal(allFacultyStudents.length, 24);
+  assert.ok(allFacultyStudents.every((s) => s.department === 'Computer Science' && Number(s.semester) === 6));
+  for (const excludedId of ['STU003', 'STU004', 'STU005', 'STU006', 'STU007', 'STU008']) {
+    assert.equal(allFacultyStudents.some((s) => s.id === excludedId), false);
+  }
+
+  const secA = facultyApi.getClassStudents('Computer Science:6:A');
+  const secB = facultyApi.getClassStudents('Computer Science:6:B');
+  assert.equal(secA.length, 12);
+  assert.equal(secB.length, 12);
+  assert.equal(new Set([...secA, ...secB].map((s) => s.id)).size, 24);
+  assert.equal(new Set(allFacultyStudents.map((s) => s.rollNo)).size, 24);
+
+  // Search by name and roll number within class filter
+  const searchByRoll = secA.filter((s) => s.rollNo.toLowerCase().includes('cs2021121'));
+  assert.equal(searchByRoll.length, 1);
+  assert.equal(searchByRoll[0].name, 'Aarav Malhotra');
+
+  const searchByName = secB.filter((s) => s.name.toLowerCase().includes('arjun chawla'));
+  assert.equal(searchByName.length, 1);
+  assert.equal(searchByName[0].rollNo, 'CS2021132');
+
+  // Warden residents and room occupancy remain unchanged
+  const wardenApi = as('warden', 'WAR001', 'Dr. Rajesh Verma');
+  const residents = wardenApi.getResidents();
+  assert.deepEqual(residents.map((r) => r.id), ['STU001', 'STU007']);
+});
