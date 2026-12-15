@@ -1,4 +1,10 @@
-import { reconcileProfiles, reconcileRooms } from './studentRecords.js';
+import {
+  hasMissingSeedStudents,
+  reconcileProfiles,
+  reconcileRooms,
+  reconcileSeedStudents,
+  validateUniqueStudentRecords,
+} from './studentRecords.js';
 
 export const DATA_KEY = 'uv_shared_v2';
 export const FLAGS_KEY = 'uv_shared_cutover';
@@ -49,6 +55,7 @@ export function backUp(storage, before) {
 }
 
 export function prepareStorage(storage, seeds) {
+  validateUniqueStudentRecords(seeds.students);
   const before = snapshot(storage);
   const existing = before[DATA_KEY] !== null;
   const origin = existing ? 'shared' : keys.some(key => before[key] !== null) ? 'legacy' : 'fresh';
@@ -57,6 +64,7 @@ export function prepareStorage(storage, seeds) {
     blocks: structuredClone(seeds.blocks), ...Object.fromEntries(collections.map(k => [k, []])),
   } };
   const { data } = envelope;
+  validateUniqueStudentRecords(data.students);
   if (!existing) {
     const notifications = readJSON(storage, 'uv_notifications', []);
     if (Array.isArray(notifications)) data.notifications = notifications.filter(n => n && typeof n === 'object')
@@ -67,6 +75,9 @@ export function prepareStorage(storage, seeds) {
     const profileIssues = reconcileProfiles(data, seeds, archive);
     reconcileRooms(data, seeds);
     data.integration = { origin, profileIssues };
+  }
+  if (existing) {
+    reconcileSeedStudents(data, seeds);
   }
   return { before, envelope, origin };
 }
@@ -79,9 +90,10 @@ export function persistMigration(storage, { before, envelope, origin }) {
 }
 
 export function initialize(storage, seeds) {
+  validateUniqueStudentRecords(seeds.students);
   if (storage.getItem(DATA_KEY) !== null) {
     const { data } = readShared(storage);
-    if (data.integration) return data;
+    if (data.integration && !hasMissingSeedStudents(data, seeds)) return data;
   }
   const plan = prepareStorage(storage, seeds);
   persistMigration(storage, plan);

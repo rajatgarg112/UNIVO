@@ -71,9 +71,10 @@ test('existing pre-588c32a v2 snapshot repairs known labels and only affected co
   const d = f.data();
   delete d.integration;
   const labels = ['A-204', 'C-110', 'B-312', 'C-208', 'B-105', 'C-305', 'A-401', 'C-102'];
-  for (const [i, s] of d.students.entries()) {
+  for (const [i, label] of labels.entries()) {
+    const s = d.students[i];
     delete s.roomId;
-    s.hostelRoom = labels[i];
+    s.hostelRoom = label;
   }
   for (const room of d.rooms) {
     if (['A-102','B-102','G-102','G-104','D-102'].includes(room.roomNumber)) {
@@ -598,4 +599,94 @@ test('fresh hostel requests reject wrong roles, skipped states and terminal chan
   reject(() => student.updateComplaint(complaint.id, { description:'Edited' }));
   assert.equal(student.getStudentComplaints('STU001')[0].resolution, 'resolved remarks');
   assert.deepEqual(f.as('faculty').getNotifications(), []);
+});
+
+test('repeatable seed migration adds missing students without overwriting existing data and validates uniqueness', () => {
+  const f = fixture();
+  const initialEight = students.slice(0, 8).map(s => structuredClone(s));
+  initialEight[0].bio = 'Custom edited bio';
+  initialEight[0].email = 'custom@example.com';
+
+  const preservedCollections = {
+    attendance: [{ id: 'att-1', studentId: 'STU001', classId: 'Computer Science:6:A', subjectId: 'CS301', date: '2026-01-01', status: 'present', facultyId: 'FAC001' }],
+    assignments: [{ id: 'asg-1', title: 'Existing Assignment', classId: 'Computer Science:6:A', subjectId: 'CS301', dueAt: '2099-01-01', maxMarks: 100, status: 'published', facultyId: 'FAC001', authorId: 'FAC001' }],
+    submissions: [{ id: 'sub-1', assignmentId: 'asg-1', studentId: 'STU001', contentUrl: 'https://example.com/work', status: 'submitted', grade: null, feedback: '' }],
+    notes: [{ id: 'note-1', title: 'Existing Note', description: 'Keep', classId: 'Computer Science:6:A', subjectId: 'CS301', facultyId: 'FAC001', authorId: 'FAC001' }],
+    gatePasses: [],
+    complaints: [],
+    announcements: [{ id: 'ann-1', title: 'Existing Notice', description: 'Keep', audience: 'all', authorId: 'FAC001' }],
+    notifications: [{ id: 'not-1', recipientId: 'STU001', title: 'Existing Alert', message: 'Keep', isRead: false }],
+  };
+
+  f.save({
+    students: initialEight,
+    rooms: structuredClone(rooms),
+    blocks: structuredClone(blocks),
+    ...preservedCollections,
+    integration: { origin: 'shared', profileIssues: [] },
+  });
+
+  const api = f.as('faculty');
+  assert.equal(f.data().students.length, 30);
+  assert.equal(f.data().students[0].bio, 'Custom edited bio');
+  assert.equal(f.data().students[0].email, 'custom@example.com');
+  assert.equal(f.data().students[0].roomId, 'rm-alpha-102');
+  assert.deepEqual(f.data().rooms, rooms);
+  for (const [key, value] of Object.entries(preservedCollections)) {
+    assert.deepEqual(f.data()[key], value);
+  }
+  assert.equal(f.backups().length, 1);
+
+  // Repeating initialization is a complete no-op (no duplicate students, no extra backup)
+  const snapshotAfter = new Map(f.map);
+  f.as('faculty');
+  assert.deepEqual(f.map, snapshotAfter);
+  assert.equal(api.getStudents().length, 24);
+  assert.equal(api.getClassStudents('Computer Science:6:A').length, 12);
+  assert.equal(api.getClassStudents('Computer Science:6:B').length, 12);
+
+  // Reject duplicate ID or colliding rollNo before saving
+  const rawBeforeReject = f.storage.getItem(DATA_KEY);
+  assert.throws(() => createUniversityService({
+    storage: f.storage,
+    seeds: { ...seeds, students: [...students, { ...students[8], id: 'STU031' }] },
+    getUser: () => ({ role: 'faculty', id: 'FAC001' }),
+  }), /Duplicate student roll number/);
+  assert.equal(f.storage.getItem(DATA_KEY), rawBeforeReject);
+
+  assert.throws(() => createUniversityService({
+    storage: f.storage,
+    seeds: { ...seeds, students: [...students, { ...students[8], rollNo: 'CS2021999' }] },
+    getUser: () => ({ role: 'faculty', id: 'FAC001' }),
+  }), /Duplicate student ID/);
+  assert.equal(f.storage.getItem(DATA_KEY), rawBeforeReject);
+});
+
+test('fresh demo startup enables all 7 workflows with 30 students and zero issues for unallocated students', () => {
+  const f = fixture();
+  initializeFreshDemo(f.storage);
+
+  assert.equal(f.data().students.length, 30);
+  assert.deepEqual(migrateLegacyData(f.storage).issues, []);
+  assert.deepEqual(f.read(FLAGS_KEY), enabledThrough(7));
+
+  const faculty = f.as('faculty');
+  const warden = f.as('warden');
+  const student = f.as('student', 'STU001');
+
+  assert.equal(faculty.getStudents().length, 24);
+  assert.equal(faculty.getClassStudents('Computer Science:6:A').length, 12);
+  assert.equal(faculty.getClassStudents('Computer Science:6:B').length, 12);
+  assert.deepEqual(warden.getResidents().map(r => r.id), ['STU001', 'STU007']);
+
+  // Smoke-check all 7 active shared workflows
+  assert.ok(faculty.markAttendance([{ ...owner, subjectId: 'CS301', studentId: 'STU001', status: 'present', date: '2026-01-01' }]).success);
+  const asg = faculty.createAssignment({ ...owner, subjectId: 'CS301', title: 'Tree Lab', maxMarks: 20, dueAt: '2099-01-01', status: 'published' });
+  assert.ok(asg.success);
+  assert.ok(student.submitAssignment({ assignmentId: asg.data.id, contentUrl: 'https://example.com/sub' }).success);
+  assert.ok(faculty.createNote({ ...owner, subjectId: 'CS301', title: 'Lecture 1' }).success);
+  assert.ok(faculty.publishAnnouncement({ title: 'Welcome', audience: 'all' }).success);
+  assert.ok(warden.allocateRoom('STU001', 'rm-alpha-104').success);
+  assert.ok(student.createGatePass({ reason: 'Home', departureAt: '2099-01-01', returnAt: '2099-01-02' }).success);
+  assert.ok(student.createComplaint({ description: 'Light flicker' }).success);
 });
