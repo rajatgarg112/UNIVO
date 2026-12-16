@@ -85,7 +85,9 @@ export function prepareStorage(storage, seeds) {
 export function persistMigration(storage, { before, envelope, origin }) {
   if (before[DATA_KEY] === JSON.stringify(envelope)) return null;
   const backup = origin === 'fresh' ? null : backUp(storage, before);
-  saveJSON(storage, DATA_KEY, envelope);
+  const next = JSON.stringify(envelope);
+  storage.setItem(DATA_KEY, next);
+  if (storage.getItem(DATA_KEY) !== next) throw new Error('Shared data write failed. Review storage before activation.');
   return backup;
 }
 

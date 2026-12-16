@@ -22,6 +22,7 @@ import Badge from '../../../components/ui/Badge/Badge';
 import ProgressRing from '../../../components/ui/ProgressRing/ProgressRing';
 import WardenStatCard from '../components/WardenStatCard';
 import WardenStateNotice from '../components/WardenStateNotice';
+import { countAvailableBeds } from '../utils/wardenHelpers';
 import '../warden.css';
 import './Dashboard.css';
 
@@ -238,7 +239,7 @@ function DashboardContent({
 
     const totalCapacity = rooms.reduce((sum, room) => sum + (Number(room.capacity) || 0), 0);
     const occupiedBeds = rooms.reduce((sum, room) => sum + (Number(room.occupiedBeds) || 0), 0);
-    const availableBeds = Math.max(totalCapacity - occupiedBeds, 0);
+    const availableBeds = countAvailableBeds(rooms);
     const occupancyPct = totalCapacity > 0 ? Math.round((occupiedBeds / totalCapacity) * 100) : 0;
 
     const openComplaints = complaints.filter(
@@ -329,7 +330,7 @@ function DashboardContent({
         <WardenStatCard
           title="Available Rooms"
           value={stats.availableRooms}
-          description={`${stats.availableBeds} vacant bed${stats.availableBeds === 1 ? '' : 's'}`}
+          description={`${stats.availableBeds} open bed${stats.availableBeds === 1 ? '' : 's'}`}
           icon={CheckCircle2}
           tone="success"
         />
@@ -391,8 +392,7 @@ function DashboardContent({
                 {stats.occupiedBeds} / {stats.totalCapacity} Beds Occupied
               </span>
               <span className="warden-occupancy-sub">
-                {stats.availableBeds} bed{stats.availableBeds === 1 ? '' : 's'} open across{' '}
-                {stats.totalRooms} room{stats.totalRooms === 1 ? '' : 's'}
+                {stats.totalCapacity - stats.occupiedBeds} vacant · {stats.availableBeds} available for allocation
               </span>
             </div>
           </div>

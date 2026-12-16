@@ -12,7 +12,13 @@ export function UniversityDataProvider({children}) {
   useEffect(()=>{ const handler=()=>refresh(); window.addEventListener('storage',handler); return ()=>window.removeEventListener('storage',handler); },[]);
   const value = useMemo(()=>{
     void revision;
-    try {return createUniversityService({storage:localStorage,getUser:()=>user,seeds:{students,rooms,blocks,subjects:attendance.subjects},onChange:refresh});}
+    try {
+      const service = createUniversityService({
+        storage: localStorage, getUser: () => user,
+        seeds: { students, rooms, blocks, subjects: attendance.subjects }, onChange: refresh,
+      });
+      return { ...service, refresh };
+    }
     catch(error){return {error:error.message};}
   },[user,revision]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
