@@ -25,6 +25,7 @@ const ATTENDANCE_STATUSES = [
   { value: 'present', label: 'Present' },
   { value: 'absent', label: 'Absent' },
   { value: 'late', label: 'Late' },
+  { value: 'excused', label: 'Excused' },
 ];
 
 function statusBadgeVariant(status) {
@@ -93,7 +94,7 @@ export default function FacultyAttendance() {
     const key = `${activeClass}|${activeSubject}|${selectedDate}|${studentId}`;
     if (draftStatuses[key]) return draftStatuses[key];
     const existing = existingForSelection.get(studentId);
-    if (existing && ['present', 'absent', 'late'].includes(existing.status)) {
+    if (existing && ATTENDANCE_STATUSES.some(opt => opt.value === existing.status)) {
       return existing.status;
     }
     return 'present';
@@ -112,7 +113,7 @@ export default function FacultyAttendance() {
         acc[status] = (acc[status] || 0) + 1;
         return acc;
       },
-      { present: 0, absent: 0, late: 0 },
+      { present: 0, absent: 0, late: 0, excused: 0 },
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [classStudents, activeClass, activeSubject, selectedDate, draftStatuses, existingForSelection]);
@@ -216,10 +217,7 @@ export default function FacultyAttendance() {
         <div className="faculty-alert faculty-alert-warning" role="status">
           <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
-            <strong>Integration Pending:</strong> Shared attendance writes are currently gated by{' '}
-            <code>uv_shared_cutover.attendance</code> until workflow activation review is completed
-            by Arnav. Form validation works, and submissions will report the gate error without
-            falsely saving.
+            <strong>Attendance paused.</strong> Check Demo setup at the top of this page before saving changes.
           </div>
         </div>
       )}
@@ -445,6 +443,7 @@ export default function FacultyAttendance() {
               <Badge variant="success">Present: {summary.present}</Badge>
               <Badge variant="danger">Absent: {summary.absent}</Badge>
               <Badge variant="warning">Late: {summary.late}</Badge>
+              <Badge variant="info">Excused: {summary.excused}</Badge>
             </div>
 
             <button

@@ -14,6 +14,7 @@ import {
 import {
   CheckSquare, Calendar, Clock, BookOpen, FileText, ArrowRight, Home
 } from 'lucide-react';
+import timetable from '../../data/timetable.json';
 import './Dashboard.css';
 
 // Renders the Student Dashboard overview with live Semester 6 attendance from shared storage.
@@ -41,12 +42,12 @@ export default function Dashboard() {
   const attendancePercentage = overallStats.exactPercentage;
   const warningCount = overallStats.warningCount;
 
-  // Demo today's schedule
-  const todaySchedule = [
-    { time: '09:00 AM – 10:00 AM', subject: 'Machine Learning', room: 'Room CS-301', type: 'Lecture' },
-    { time: '11:00 AM – 12:00 PM', subject: 'Database Management Systems', room: 'Room CS-302', type: 'Lecture' },
-    { time: '02:00 PM – 03:00 PM', subject: 'Data Structures', room: 'Room CS-201', type: 'Lab' }
-  ];
+  const today = new Date();
+  const weekday = today.toLocaleDateString('en-IN', { weekday: 'long' }).toLowerCase();
+  const todaySchedule = timetable.schedule[weekday] ?? [];
+  const dateLabel = today.toLocaleDateString('en-IN', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  });
 
   const assignmentRecords = useMemo(
     () => getStudentAssignmentRecords(api, user?.id),
@@ -88,7 +89,7 @@ export default function Dashboard() {
           <p className="dashboard-subtitle">Here’s your university overview for today.</p>
         </div>
         <div className="header-meta-badge">
-          <Calendar size={15} /> Saturday, August 9, 2026
+          <Calendar size={15} /> {dateLabel}
         </div>
       </div>
 
@@ -189,11 +190,12 @@ export default function Dashboard() {
               <button onClick={() => navigate('/timetable')} className="btn-link">View Timetable <ArrowRight size={14} /></button>
             </div>
             <div className="list-container">
-              {todaySchedule.map((cls, idx) => (
-                <div key={idx} className="timetable-item-row" style={{ borderLeftColor: idx === 2 ? '#f59e0b' : '#D71920' }}>
+              {!todaySchedule.length && <p className="item-sub">No classes scheduled today.</p>}
+              {todaySchedule.map(cls => (
+                <div key={cls.id} className="timetable-item-row" style={{ borderLeftColor: cls.type === 'Lab' ? '#f59e0b' : '#D71920' }}>
                   <div>
                     <span className="tt-time">{cls.time}</span>
-                    <h4 className="item-title" style={{ marginTop: '2px' }}>{cls.subject}</h4>
+                    <h4 className="item-title" style={{ marginTop: '2px' }}>{cls.subject} ({cls.code})</h4>
                     <span className="item-sub">{cls.room}</span>
                   </div>
                   <span className="subject-code-tag" style={{ background: cls.type === 'Lab' ? 'rgba(245, 158, 11, 0.15)' : 'rgba(215, 25, 32, 0.15)', color: cls.type === 'Lab' ? '#f59e0b' : '#D71920' }}>

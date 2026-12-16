@@ -9,7 +9,7 @@ import notes from '../src/data/notes.json' with { type: 'json' };
 import complaints from '../src/data/hostelComplaints.json' with { type: 'json' };
 import { createUniversityService } from '../src/services/universityService.js';
 import { DATA_KEY, FLAGS_KEY, legacyKeys } from '../src/services/storage.js';
-import { activateWorkflow, initializeFreshDemo, migrateLegacyData } from '../src/services/workflowMigration.js';
+import { activateWorkflow, initializeFreshDemo, migrateLegacyData, reviewDemoUpgrade } from '../src/services/workflowMigration.js';
 
 const seeds = { students, rooms, blocks, subjects: attendance.subjects };
 function fixture() {
@@ -412,10 +412,10 @@ test('empty browser startup enables only verified demo workflows once, without a
   assert.deepEqual(f.map, before);
 });
 
-test('any prior browser key prevents demo activation, even empty, malformed or unrelated records', () => {
+test('prior data, invalid preferences and unknown keys prevent automatic demo activation', () => {
   for (const [key, raw] of [
     ...Object.values(legacyKeys).map(key => [key, '[]']),
-    ['uv_notifications','[]'], ['uv_shared_backup_old','{}'], ['uv_theme','dark'],
+    ['uv_notifications','[]'], ['uv_shared_backup_old','{}'], ['uv_theme','invalid'], ['unknown','dark'],
     [FLAGS_KEY,'{}'], [FLAGS_KEY,'{"notes":false,"rooms":true}'], [FLAGS_KEY,'null'],
     [DATA_KEY,'broken'], [legacyKeys.complaints,'broken'],
   ]) {
@@ -689,4 +689,130 @@ test('fresh demo startup enables all 7 workflows with 30 students and zero issue
   assert.ok(warden.allocateRoom('STU001', 'rm-alpha-104').success);
   assert.ok(student.createGatePass({ reason: 'Home', departureAt: '2099-01-01', returnAt: '2099-01-02' }).success);
   assert.ok(student.createComplaint({ description: 'Light flicker' }).success);
+});
+
+test('valid preferences alone allow setup once and never override evidence of earlier use', () => {
+  const f = fixture();
+  f.storage.setItem('uv_theme', 'light');
+  f.storage.setItem('uv_appearance_mode', 'system');
+  f.storage.setItem('uv_selected_role', 'warden');
+  initializeFreshDemo(f.storage);
+  assert.deepEqual(f.read(FLAGS_KEY), enabledThrough(7));
+  assert.equal(f.storage.getItem('uv_appearance_mode'), 'system');
+  assert.equal(f.backups().length, 7);
+  initializeFreshDemo(f.storage);
+  assert.equal(f.backups().length, 7);
+  const old = fixture();
+  old.storage.setItem('uv_theme', 'light');
+  old.put('uv_shared_backup_old', {});
+  initializeFreshDemo(old.storage);
+  assert.equal(old.read(FLAGS_KEY), null);
+});
+
+test('review enables only missing gates with verified backups and retains edits and opt-outs', () => {
+  const f = fixture();
+  f.as().updateStudentProfile({ bio: 'Keep the edit' });
+  f.put(FLAGS_KEY, { ...enabledThrough(3), announcements: false });
+  const before = new Map(f.map);
+  const review = reviewDemoUpgrade(f.storage);
+  assert.deepEqual(f.map, before);
+  assert.deepEqual(review.ready, ['rooms', 'gatePasses', 'complaints']);
+  assert.deepEqual(review.disabled, ['announcements']);
+  review.activate();
+  assert.equal(f.storage.getItem(DATA_KEY), before.get(DATA_KEY));
+  assert.deepEqual(f.read(FLAGS_KEY), { ...enabledThrough(7), announcements: false });
+  assert.equal(f.backups().length, 3);
+  assert.equal(f.backups()[0][FLAGS_KEY], before.get(FLAGS_KEY));
+  assert.deepEqual(reviewDemoUpgrade(f.storage).ready, []);
+  assert.throws(() => review.activate(), /Storage changed/);
+  assert.equal(f.backups().length, 3);
+});
+
+test('stale review and failed upgrade backups preserve opt-outs and stop at the last verified write', () => {
+  const f = fixture();
+  f.as();
+  f.put(FLAGS_KEY, enabledThrough(3));
+  const review = reviewDemoUpgrade(f.storage);
+  f.put(FLAGS_KEY, { ...enabledThrough(3), complaints: false });
+  assert.throws(() => review.activate(), /Storage changed/);
+  assert.equal(f.backups().length, 0);
+  const write = f.storage.setItem;
+  f.storage.setItem = (key, value) => {
+    if (key.startsWith('uv_shared_backup_') && f.backups().length === 1) throw new Error('quota');
+    write(key, value);
+  };
+  assert.throws(() => reviewDemoUpgrade(f.storage).activate(), /quota/);
+  initializeFreshDemo(f.storage);
+  assert.deepEqual(f.read(FLAGS_KEY), { ...enabledThrough(4), complaints: false });
+  f.storage.setItem = write;
+  reviewDemoUpgrade(f.storage).activate();
+  assert.deepEqual(f.read(FLAGS_KEY), { ...enabledThrough(6), complaints: false });
+});
+
+test('review blocks imports, unresolved requests and dependent room workflows without dropping records', () => {
+  const f = fixture();
+  f.as();
+  f.put(legacyKeys.complaints, [complaints[0]]);
+  f.put(legacyKeys.attendance, { 'Semester 6': [] });
+  const saved = new Map(f.map);
+  const review = reviewDemoUpgrade(f.storage);
+  assert.deepEqual(review.blocked.map(item => item.key), ['attendance', 'complaints']);
+  review.activate();
+  assert.equal(f.storage.getItem(DATA_KEY), saved.get(DATA_KEY));
+  assert.equal(f.storage.getItem(legacyKeys.complaints), saved.get(legacyKeys.complaints));
+  assert.equal(f.storage.getItem(legacyKeys.attendance), saved.get(legacyKeys.attendance));
+  assert.equal(f.read(FLAGS_KEY).complaints, undefined);
+  const g = fixture();
+  g.as();
+  const data = g.data();
+  data.rooms.find(room => room.id === 'rm-alpha-102').occupiedBeds = 0;
+  g.save(data);
+  assert.deepEqual(reviewDemoUpgrade(g.storage).blocked.map(item => item.key),
+    ['rooms', 'gatePasses', 'complaints']);
+});
+
+test('dropped shared writes stop setup before any activation', () => {
+  const f = fixture();
+  f.storage.setItem = () => {};
+  assert.throws(() => initializeFreshDemo(f.storage), /write failed/);
+  assert.equal(f.map.size, 0);
+});
+
+test('a transfer keeps complaint room history private and does not grant old room access', () => {
+  const f = fixture();
+  initializeFreshDemo(f.storage);
+  const student = f.as();
+  const warden = f.as('warden');
+  assert.ok(student.createComplaint({ description: 'Lamp broken' }).success);
+  assert.ok(warden.allocateRoom('STU001', 'rm-alpha-104').success);
+  assert.equal(student.getStudentComplaints('STU001')[0].roomNumber, 'A-102');
+  assert.equal(warden.getHostelComplaints()[0].roomId, 'rm-alpha-102');
+  assert.deepEqual(student.getRooms().map(room => room.roomNumber), ['A-104']);
+  assert.deepEqual(f.as('student', 'STU007').getStudentComplaints('STU001'), []);
+  assert.deepEqual(f.as('faculty').getStudentComplaints('STU001'), []);
+  assert.equal(f.data().complaints[0].roomNumber, undefined);
+});
+
+test('hostel writes require their own nonblank text and leave no invalid migration rows or alerts', () => {
+  const f = fixture();
+  initializeFreshDemo(f.storage);
+  const student = f.as();
+  const before = new Map(f.map);
+  for (const invalid of [undefined, '', '   ', 2]) {
+    assert.equal(student.createComplaint({ reason: 'Fan', description: invalid }).success, false);
+    assert.equal(student.createGatePass({ reason: invalid, description: 'Trip',
+      departureAt: '2099-01-01', returnAt: '2099-01-02' }).success, false);
+  }
+  assert.deepEqual(f.map, before);
+  assert.deepEqual(migrateLegacyData(f.storage).issues, []);
+});
+
+test('timetable lab codes cannot extend the academic scope assigned to FAC001', () => {
+  const f = fixture();
+  initializeFreshDemo(f.storage);
+  const faculty = f.as('faculty');
+  assert.deepEqual(faculty.getFacultySubjects().map(subject => subject.code), ['CS301']);
+  assert.equal(faculty.markAttendance([{ ...owner, subjectId: 'CS301L', studentId: 'STU001',
+    date: '2026-01-01', status: 'present' }]).success, false);
+  assert.equal(f.data().attendance.length, 0);
 });

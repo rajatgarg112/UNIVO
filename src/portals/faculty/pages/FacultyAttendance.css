@@ -60,6 +60,12 @@
   color: #fbbf24;
 }
 
+.faculty-att-pill.active-excused {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: white;
+}
+
 .faculty-att-footer {
   display: flex;
   align-items: center;

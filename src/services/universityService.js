@@ -106,7 +106,13 @@ export function createUniversityService({ storage, getUser, seeds, onChange = ()
       return d.gatePasses.filter(pass => pass.hostelId === 'alpha');
     }),
     getPendingGatePasses: () => api.getHostelGatePasses().filter(pass => pass.status === 'pending'),
-    getStudentComplaints: id => list(d=>{ownStudent(id);return d.complaints.filter(x=>x.studentId===id);}),
+    getStudentComplaints: id => list(d => {
+      ownStudent(id);
+      return d.complaints.filter(item => item.studentId === id).map(item => {
+        const room = resolveRoom(d, { roomId: item.roomId });
+        return { ...item, roomNumber: room && room.blockId === item.hostelId ? room.roomNumber : '' };
+      });
+    }),
     getHostelComplaints: () => list(d=>{hostelScope('alpha');return d.complaints.filter(x=>x.hostelId==='alpha');}),
     getAnnouncements: () => list(d => {
       const { id } = user();
@@ -132,7 +138,27 @@ export function createUniversityService({ storage, getUser, seeds, onChange = ()
     api[`delete${singular}`]=id=>mutate(key,d=>{const a=find(d,key,id);requireValue(a.authorId===user().id,'Not owner.');if(key==='assignments')requireValue(!d.submissions.some(s=>s.assignmentId===id),'Assignment has submissions.');d[key]=d[key].filter(x=>x.id!==id);return a;});
   }
   for(const [name,key] of [['GatePass','gatePasses'],['Complaint','complaints']]){
-    api[`create${name}`]=data=>mutate(key,d=>{role('student');const {room}=resident(d,user().id);requireValue(typeof data.description==='string'||typeof data.reason==='string','Description or reason required.');if(key==='gatePasses')requireValue(Date.parse(data.departureAt)>Date.now()&&Date.parse(data.returnAt)>Date.parse(data.departureAt),'Invalid travel times.');const a=add(d,key,{studentId:user().id,hostelId:room.blockId,roomId:room.id,title:String(data.title||name),description:String(data.description||''),reason:String(data.reason||''),category:String(data.category||''),destination:String(data.destination||''),departureAt:data.departureAt,returnAt:data.returnAt,status:key==='gatePasses'?'pending':'open'});if(room.blockId==='alpha')notify(d,['WAR001'],`${name} requested`,a);return a;});
+    api[`create${name}`] = data => mutate(key, d => {
+      role('student');
+      const { room } = resident(d, user().id);
+      const gate = key === 'gatePasses';
+      if (gate) {
+        requireValue(typeof data?.reason === 'string' && data.reason.trim(), 'Gate pass reason required.');
+        requireValue(Date.parse(data.departureAt) > Date.now() &&
+          Date.parse(data.returnAt) > Date.parse(data.departureAt), 'Invalid travel times.');
+      } else {
+        requireValue(typeof data?.description === 'string' && data.description.trim(), 'Complaint description required.');
+      }
+      const request = add(d, key, {
+        studentId: user().id, hostelId: room.blockId, roomId: room.id,
+        title: String(data.title || name), description: String(data.description || ''),
+        reason: String(data.reason || ''), category: String(data.category || ''),
+        destination: String(data.destination || ''), departureAt: data.departureAt,
+        returnAt: data.returnAt, status: gate ? 'pending' : 'open',
+      });
+      if (room.blockId === 'alpha') notify(d, ['WAR001'], `${name} requested`, request);
+      return request;
+    });
     api[`update${name}Status`]=(id,status,remarks='')=>mutate(key,d=>{const a=find(d,key,id);hostelScope(a.hostelId);const transitions=key==='gatePasses'?{pending:['approved','rejected'],approved:['returned']}:{open:['in_progress'],in_progress:['resolved'],resolved:['closed']};requireValue(transitions[a.status]?.includes(status),'Invalid status transition.');requireValue(typeof remarks==='string'&&remarks.trim(),'Decision remarks required.');Object.assign(a,{status,reviewedBy:user().id,reviewedAt:now(),remarks,updatedAt:now(),...(status==='resolved'?{resolution:remarks,resolvedAt:now()}:{} )});notify(d,[a.studentId],`${name} ${status}`,a);return a;});
   }
   api.cancelGatePass=id=>mutate('gatePasses',d=>{const a=find(d,'gatePasses',id);ownStudent(a.studentId);requireValue(a.status==='pending','Only pending passes can be cancelled.');a.status='cancelled';return a;});

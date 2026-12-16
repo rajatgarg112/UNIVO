@@ -1,14 +1,18 @@
 # Student data migration and workflow activation
 
-Existing installations require explicit review for each write gate. Profile edits and recipient notifications work independently. See the [workflow readiness report](WORKFLOW_READINESS.md) for browser evidence and review blockers.
+Existing installations require review of missing workflow settings. Profile edits and recipient notifications work independently. See the [workflow readiness report](WORKFLOW_READINESS.md) for browser evidence and review blockers.
 
 ## Fresh demo
 
 Open the deployed demo over HTTPS (or use localhost) in a new profile and sign in with the demo buttons. Keep all roles on the same origin in that profile. No console setup is needed. Publish as Faculty first, then sign out and sign in as Student to see the work.
 
-Before React mounts, `src/main.jsx` calls `initializeFreshDemo` once. Only an entirely empty LocalStorage qualifies. Any key, including an old backup, a preference, an empty collection, disabled flags or malformed data, skips automatic activation. Never empty an existing installation to make it qualify.
+Before React mounts, `src/main.jsx` calls `initializeFreshDemo` once. Automatic setup accepts empty storage or only recognized theme and role preferences. Any other key, including an old backup, an empty collection, disabled flags or malformed data, skips automatic activation. Never empty an existing installation to make it qualify.
 
 The initializer uses the operator's migration plan. It requires a fresh origin, no proposed imports, no issues or profile conflicts, and verified STU001 section A, CS301 and Alpha allocation references. It persists the seed envelope, then calls `activateWorkflow` separately for `attendance`, `assignments`, `notes`, `announcements`, `rooms`, `gatePasses` and `complaints`, in that order. Each step compares the migration snapshot with the expected previous state, revalidates its prerequisites, verifies a new backup and checks the saved flags. The service on its own still enables nothing.
+
+## Existing demo
+
+Sign in on the original browser and origin. If the setup notice appears, close other UNIVO tabs and review the listed workflows. **Enable verified workflows** backs up and enables only the missing settings that passed validation. Existing opt-outs stay disabled. Pending imports, conflicting data and unresolved room references require the operator procedure below. Keep the original data and backups.
 
 If setup fails, inspect the reported error and current flags. A failure can leave earlier successful steps in place. An existing envelope prevents automatic retries. Review the remaining steps using the operator procedure. Neither `origin` nor `firstSeen` alone authorizes activation.
 
