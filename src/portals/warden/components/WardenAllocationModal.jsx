@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { getBedStats } from '../utils/wardenHelpers';
 import {
   AlertCircle,
   AlertTriangle,
@@ -36,9 +37,11 @@ export default function WardenAllocationModal({
   if (!residentEntry || !targetRoom) return null;
 
   const { resident, room: currentRoom } = residentEntry;
-  const targetOccupied = Number(targetRoom.occupiedBeds) || 0;
-  const targetCapacity = Number(targetRoom.capacity) || 0;
-  const targetAvailable = Math.max(targetCapacity - targetOccupied, 0);
+  const {
+    occupiedBeds: targetOccupied,
+    capacity: targetCapacity,
+    availableBeds: targetAvailable,
+  } = getBedStats(targetRoom);
 
   return (
     <Modal

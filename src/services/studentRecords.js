@@ -112,3 +112,50 @@ export function reconcileProfiles(data, seeds, legacy) {
   }
   return issues;
 }
+
+export function validateUniqueStudentRecords(students) {
+  if (!Array.isArray(students)) throw new Error('Invalid student records collection.');
+  const ids = new Set();
+  const rollNos = new Set();
+  for (const student of students) {
+    if (!student || typeof student !== 'object' || Array.isArray(student)) {
+      throw new Error('Invalid student record entry.');
+    }
+    if (typeof student.id !== 'string' || !student.id.trim()) {
+      throw new Error('Student record missing valid ID.');
+    }
+    const id = student.id.trim();
+    if (ids.has(id)) throw new Error('Duplicate student ID: ' + id);
+    ids.add(id);
+
+    if (student.rollNo !== undefined && student.rollNo !== null) {
+      if (typeof student.rollNo !== 'string' || !student.rollNo.trim()) {
+        throw new Error('Student record missing valid roll number: ' + id);
+      }
+      const rollNo = student.rollNo.trim();
+      if (rollNos.has(rollNo)) throw new Error('Duplicate student roll number: ' + rollNo);
+      rollNos.add(rollNo);
+    }
+  }
+  return { ids, rollNos };
+}
+
+export function hasMissingSeedStudents(data, seeds) {
+  if (!Array.isArray(data?.students) || !Array.isArray(seeds?.students)) return false;
+  const existingIds = new Set(data.students.map(s => (typeof s?.id === 'string' ? s.id.trim() : '')));
+  return seeds.students.some(s => typeof s?.id === 'string' && s.id.trim() && !existingIds.has(s.id.trim()));
+}
+
+export function reconcileSeedStudents(data, seeds) {
+  const { ids: existingIds } = validateUniqueStudentRecords(data.students);
+  validateUniqueStudentRecords(seeds.students);
+
+  const missing = seeds.students.filter(s => !existingIds.has(s.id.trim()));
+  if (!missing.length) return [];
+
+  const additions = missing.map(s => structuredClone(s));
+  validateUniqueStudentRecords([...data.students, ...additions]);
+
+  data.students.push(...additions);
+  return additions.map(s => s.id);
+}

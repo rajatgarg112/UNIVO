@@ -1,13 +1,14 @@
-// Existing installations require operator review. Only an empty origin can use the demo path.
+// Only a new demo can activate automatically. Existing installations require review.
 import students from '../data/students.json' with { type: 'json' };
 import rooms from '../data/hostelRooms.json' with { type: 'json' };
 import blocks from '../data/hostelBlocks.json' with { type: 'json' };
 import attendance from '../data/attendance.json' with { type: 'json' };
 import { classIdFor, requireValue } from './universityService.js';
 import { consistentRoom, isObsoleteLabel, resolveRoom, unique } from './studentRecords.js';
-import { backUp, DATA_KEY, FLAGS_KEY, legacyKeys, persistMigration, prepareStorage, snapshot } from './storage.js';
+import { backUp, DATA_KEY, FLAGS_KEY, legacyKeys, persistMigration, prepareStorage } from './storage.js';
 
-const workflows = [...Object.keys(legacyKeys), 'announcements'];
+const workflows = ['attendance', 'assignments', 'notes', 'announcements', 'rooms', 'gatePasses', 'complaints'];
+const prerequisites = workflow => ['gatePasses', 'complaints'].includes(workflow) ? [workflow, 'rooms'] : [workflow];
 const record = value => value && typeof value === 'object' && !Array.isArray(value);
 const string = value => typeof value === 'string' && value.trim().length > 0;
 const http = value => string(value) && /^https?:\/\//i.test(value) && URL.canParse(value);
@@ -171,7 +172,11 @@ function planMigration(storage, links) {
     }
   }
   for (const student of data.students) {
-    if (!unique(data.students, 'id', student.id) || !resolveRoom(data, student)) {
+    const hasAllocation = Boolean(
+      (typeof student.roomId === 'string' && student.roomId.trim()) ||
+      (typeof student.hostelRoom === 'string' && student.hostelRoom.trim())
+    );
+    if (!unique(data.students, 'id', student.id) || (hasAllocation && !resolveRoom(data, student))) {
       issue('rooms', student.id, 'Unresolved student or allocation');
     }
   }
@@ -227,7 +232,8 @@ function planMigration(storage, links) {
         }
       }
     } catch (error) {
-      report.issues.push({ workflow: key, source, id: source, reason: error.message });
+      report.issues.push({ workflow: key, source, id: source,
+        reason: error instanceof SyntaxError ? 'The saved archive is unreadable.' : error.message });
     }
   }
   return { plan, report };
@@ -239,11 +245,14 @@ export function migrateLegacyData(storage, { apply = false, links = {} } = {}) {
   return report;
 }
 
-export function activateWorkflow(storage, workflow, { verified = false, archiveOnly = [] } = {}) {
+export function activateWorkflow(storage, workflow, { verified = false, archiveOnly = [], expected } = {}) {
   requireValue(verified === true && Array.isArray(archiveOnly) && workflows.includes(workflow), 'Verify a supported workflow first');
-  const before = snapshot(storage);
-  const report = migrateLegacyData(storage);
-  const needed = ['gatePasses', 'complaints'].includes(workflow) ? [workflow, 'rooms'] : [workflow];
+  const { plan: { before }, report } = planMigration(storage, {});
+  // Compare the very snapshot being validated and backed up, so a new opt-out
+  // cannot become part of a fresh demo's activation plan between two reads.
+  requireValue(!expected || JSON.stringify(before) === JSON.stringify(expected),
+    'Storage changed during demo setup. Review before activation.');
+  const needed = prerequisites(workflow);
   const blocking = report.issues.filter(item => needed.includes(item.workflow) &&
     (item.source === DATA_KEY || item.workflow !== workflow || !archiveOnly.includes(item.id)));
   requireValue(report.origin === 'shared' && JSON.parse(before[DATA_KEY]).data.integration &&
@@ -251,31 +260,85 @@ export function activateWorkflow(storage, workflow, { verified = false, archiveO
     'Complete migration and resolve issues before activation');
   if (report.flags[workflow]) return null;
   const backup = backUp(storage, before);
-  storage.setItem(FLAGS_KEY, JSON.stringify({ ...report.flags, [workflow]: true }));
+  const next = JSON.stringify({ ...report.flags, [workflow]: true });
+  storage.setItem(FLAGS_KEY, next);
+  requireValue(storage.getItem(FLAGS_KEY) === next, 'Storage changed or workflow activation failed. Review flags.');
   return backup;
 }
 
-// Run before React mounts. Even a preference, an old backup or an empty flag map
-// is evidence of a prior installation. Never resume a partial setup automatically.
-export function initializeFreshDemo(storage) {
-  if (storage.length !== 0) return;
-  const { plan, report } = planMigration(storage, {});
-  const { data } = plan.envelope;
+// Count only known, valid preferences. A session, backup, unknown key or even
+// an empty flag map is evidence of an existing installation.
+function preferencesOnly(storage) {
+  const preferences = {
+    theme: ['light', 'dark', 'system'],
+    uv_theme: ['light', 'dark'],
+    uv_appearance_mode: ['light', 'dark', 'system'],
+    uv_selected_role: ['student', 'faculty', 'warden'],
+  };
+  return Object.entries(preferences).filter(([key, values]) =>
+    values.includes(storage.getItem(key))).length === storage.length;
+}
+
+function validDemo(data) {
   const student = unique(data.students, 'id', 'STU001');
   const subject = unique(attendance.subjects, 'code', 'CS301');
-  requireValue(report.origin === 'fresh' && !report.issues.length && !report.profileIssues.length &&
-    !report.imports.length && student && classIdFor(student) === 'Computer Science:6:A' &&
-    subject?.faculty === 'Dr. Priya Nair' && storage.length === 0, 'Demo setup needs review.');
+  return student && classIdFor(student) === 'Computer Science:6:A' &&
+    subject?.faculty === 'Dr. Priya Nair' && resolveRoom(data, student)?.blockId === 'alpha';
+}
 
-  persistMigration(storage, plan);
-  const expected = { ...plan.before, [DATA_KEY]: JSON.stringify(plan.envelope) };
-  const flags = {};
-  for (const workflow of ['attendance', 'assignments', 'notes']) {
-    // Do not merge demo defaults over a concurrent edit or an explicit opt-out.
-    requireValue(JSON.stringify(snapshot(storage)) === JSON.stringify(expected),
-      'Storage changed during demo setup. Review before activation.');
-    activateWorkflow(storage, workflow, { verified: true });
+// Each gate revalidates and backs up exactly the reviewed snapshot. If any
+// step fails, earlier verified steps are retained and the next review is fresh.
+function enableReviewed(storage, before, names) {
+  const expected = { ...before };
+  const flags = flagsFrom(before);
+  for (const workflow of names) {
+    requireValue(!Object.hasOwn(flags, workflow), 'Workflow already configured.');
+    activateWorkflow(storage, workflow, { verified: true, expected });
     flags[workflow] = true;
     expected[FLAGS_KEY] = JSON.stringify(flags);
   }
+}
+
+export function initializeFreshDemo(storage) {
+  if (!preferencesOnly(storage)) return;
+  const { plan, report } = planMigration(storage, {});
+  requireValue(report.origin === 'fresh' && !report.issues.length && !report.profileIssues.length &&
+    !report.imports.length && validDemo(plan.envelope.data) && preferencesOnly(storage),
+    'Demo setup needs review.');
+  persistMigration(storage, plan);
+  enableReviewed(storage, { ...plan.before, [DATA_KEY]: JSON.stringify(plan.envelope) }, workflows);
+}
+
+// Review only missing settings. An explicit false always wins. Keep the
+// snapshot private and never expose another user's records in the setup UI.
+export function reviewDemoUpgrade(storage) {
+  const configured = flagsFrom({ [FLAGS_KEY]: storage.getItem(FLAGS_KEY) });
+  if (workflows.every(key => configured[key] === true)) return null;
+  const { plan, report } = planMigration(storage, {});
+  const { flags, issues, imports, profileIssues } = report;
+  const disabled = workflows.filter(key => flags[key] === false);
+  const missing = workflows.filter(key => !Object.hasOwn(flags, key));
+  if (!missing.length && !disabled.length) return null;
+
+  const data = plan.envelope.data;
+  const blocked = [];
+  const ready = [];
+  const initialized = report.origin === 'shared' && JSON.parse(plan.before[DATA_KEY]).data.integration;
+  const demoReady = initialized && validDemo(data) && Array.isArray(profileIssues) && !profileIssues.length;
+  for (const key of missing) {
+    const needed = prerequisites(key);
+    const issue = issues.find(item => needed.includes(item.workflow));
+    if (!demoReady) blocked.push({ key, reason: 'Check the demo profile, class and room allocation.' });
+    else if (issue) blocked.push({ key, reason: issue.reason });
+    else if (imports.some(item => needed.includes(item.workflow))) {
+      blocked.push({ key, reason: 'Older records need a verified import first.' });
+    } else ready.push(key);
+  }
+  return {
+    ready: [...ready], disabled, blocked,
+    activate() {
+      requireValue(ready.length, 'No workflows are ready for activation.');
+      enableReviewed(storage, plan.before, ready);
+    },
+  };
 }

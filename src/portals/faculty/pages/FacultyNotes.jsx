@@ -195,9 +195,7 @@ export default function FacultyNotes() {
         <div className="faculty-alert faculty-alert-warning" role="status">
           <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
-            <strong>Integration Pending:</strong> Shared notes writes are gated by{' '}
-            <code>uv_shared_cutover.notes</code> until workflow activation review is completed by
-            Arnav. Creating, editing, or deleting will report the cutover gate error honestly.
+            <strong>Notes paused.</strong> Check Demo setup at the top of this page before saving changes.
           </div>
         </div>
       )}

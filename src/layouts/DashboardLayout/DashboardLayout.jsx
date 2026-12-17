@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
+import DemoSetup from './DemoSetup';
 import Sidebar from '../../components/common/Sidebar/Sidebar';
 import Topbar from '../../components/common/Topbar/Topbar';
 import './DashboardLayout.css';
@@ -64,6 +65,7 @@ const DashboardLayout = () => {
 
         <main className="dashboard-main">
           <div className="dashboard-content">
+            <DemoSetup />
             <Outlet />
           </div>
         </main>

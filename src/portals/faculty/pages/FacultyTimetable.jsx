@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Calendar, Clock, LayoutGrid, MapPin } from 'lucide-react';
 import { useAuth } from '../../../context/AuthContext';
+import { useUniversityData } from '../../../context/UniversityDataContext';
 import Badge from '../../../components/ui/Badge/Badge';
 import {
   getAllFacultyTimetableSlots,
@@ -14,6 +15,10 @@ import './FacultyTimetable.css';
 
 export default function FacultyTimetable() {
   const { user } = useAuth();
+  const api = useUniversityData();
+  const subjects = api.getFacultySubjects?.();
+  const slotCode = code => subjects && !subjects.some(subject => subject.code === code)
+    ? `${code} · Timetable only` : code;
   const [viewMode, setViewMode] = useState('day');
   const [activeDayIndex, setActiveDayIndex] = useState(getTodayTimetableIndex);
 
@@ -110,7 +115,7 @@ export default function FacultyTimetable() {
                     >
                       <div>
                         <div className="faculty-item-title">
-                          {slot.subject} ({slot.code})
+                          {slot.subject} ({slotCode(slot.code)})
                         </div>
                         <div className="faculty-item-sub">
                           <span>
@@ -164,7 +169,7 @@ export default function FacultyTimetable() {
                               {slot.subject}
                             </div>
                             <div className="faculty-item-sub">
-                              <span>{slot.code}</span>
+                              <span>{slotCode(slot.code)}</span>
                               <span>• {slot.time}</span>
                               <span>• {slot.room}</span>
                             </div>

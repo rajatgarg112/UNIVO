@@ -52,7 +52,10 @@ export default function FacultyDashboard() {
       { present: 0, absent: 0, late: 0, excused: 0 },
     );
     const total = records.length;
-    const rate = Math.round(((counts.present + counts.late) / total) * 1000) / 10;
+    // Match the Student view. Excused entries remain visible but do not count as classes.
+    const conducted = counts.present + counts.late + counts.absent;
+    const attended = counts.present + counts.late;
+    const rate = conducted ? Number((100 * attended / conducted).toFixed(1)) : null;
     return { total, ...counts, rate };
   }, [api, hasError, students]);
 
@@ -293,7 +296,7 @@ export default function FacultyDashboard() {
               <CheckSquare size={18} color="#10b981" /> Attendance Overview
             </h2>
             <Badge variant={attendanceOverview.total > 0 ? 'success' : 'warning'}>
-              {attendanceOverview.total > 0 ? 'Live Shared Data' : 'Pending Cutover'}
+              {attendanceOverview.total > 0 ? 'Live Shared Data' : 'No records'}
             </Badge>
           </div>
 
@@ -302,8 +305,7 @@ export default function FacultyDashboard() {
               <CheckSquare size={32} className="faculty-state-icon" />
               <div className="faculty-state-title">No shared daily attendance recorded yet</div>
               <p className="faculty-state-desc">
-                Shared attendance records are currently empty and await workflow activation. Real
-                counts will appear here once attendance sessions are recorded.
+                Counts will appear here once attendance sessions are recorded.
               </p>
             </div>
           ) : (
@@ -312,10 +314,10 @@ export default function FacultyDashboard() {
                 <div>
                   <div className="faculty-info-label">Overall Present + Late Rate</div>
                   <div className="faculty-stat-sub">
-                    Based on {attendanceOverview.total} recorded entries
+                    {attendanceOverview.total} recorded entries · Excused entries excluded from the rate
                   </div>
                 </div>
-                <div className="faculty-attendance-rate-val">{attendanceOverview.rate}%</div>
+                <div className="faculty-attendance-rate-val">{attendanceOverview.rate === null ? '—' : `${attendanceOverview.rate}%`}</div>
               </div>
 
               <div className="faculty-attendance-grid">

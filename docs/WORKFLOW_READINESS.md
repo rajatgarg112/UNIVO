@@ -1,52 +1,42 @@
-# UNIVO workflow readiness · Task 4A
+# UNIVO workflow readiness · Task 4B
 
-15 December 2026 · Baseline `514da48` plus Task 4A. **Three workflows are ready for fresh demos.** Startup requires completely empty LocalStorage, validates the migration plan and references, then activates each verified gate separately. Existing installations keep their flags. No personal browser storage was accessed.
+15 December 2026 · Baseline `e25b82a8c79d87261f6d2377b5878810c0316d70` on `arnav-changes`, matching synchronized `develop` and `origin/develop`. Includes Warden PR #24 and Student PR #25.
 
-## Workflow audit
-
-All implemented business readers and writers use the shared service. Faculty also reads flags for UI hints. No active legacy archive writer was found. The [six historical sources](STUDENT_DATA_MIGRATION.md#legacy-evidence-and-current-consumers) remain intact. The attendance JSON baseline is read-only.
-
-| Workflow | Shared reads and writes | Fresh demo decision |
-| --- | --- | --- |
-| attendance | Faculty marks and corrects daily rows. Faculty history, Student Attendance, Dashboard and Profile read them. | **Enabled.** Check historical overlap separately for existing data. |
-| assignments | Faculty publishes and evaluates. Student lists and submits. Dashboard, Topbar and submission views read shared records. | **Enabled.** Publication through graded feedback passed. |
-| notes | Faculty manages notes. Notes Hub and Topbar read the Student's class. | **Enabled.** Section restrictions passed. |
-| announcements | Staff publish and read. Student Hostel Overview and recipient bells receive notices. | **Gated.** One flag also enables the unfinished Warden publishing path. |
-| rooms | Warden reads rooms and residents and calls `allocateRoom`. Student pages read allocations. | **Gated.** Verify an Alpha transfer, both bed counts, statuses and Student readback in Chrome. |
-| gatePasses | Student creates, reads and cancels. Warden lists pending passes and approves or rejects. | **Gated.** Warden history and return controls are missing. |
-| complaints | Student manages open requests. Warden reads the hostel queue and updates status. | **Gated.** Verify open → in_progress → resolved → closed, remarks, resolution and notifications across both UIs. |
+**All seven workflows are ready for fresh demos.** The production preview started with empty LocalStorage, wrote seven verified activation backups and enabled each gate separately before sign-in. No manual setup was needed. Existing installations retain their flags and require [operator review](STUDENT_DATA_MIGRATION.md#operator-procedure).
 
 ## Chrome results
 
-Disposable Chrome 158 profiles used the demo logins on one origin per run. All academic actions used the forms. External links opened mocked HTTPS resources. Records survived logout, login and refresh.
+Headless Google Chrome 159.0.8154.59 used disposable profiles and the [demo accounts](TEAM_CONTRACT.md#supported-roles-and-demo-accounts). Each run kept all roles on one origin. On development (`http://127.0.0.1:42851`), the original three gates were active. Preview and apply found no outstanding work on that clean fixture. The operator activated the other four gates individually for testing. After verification, fresh profiles repeated the workflows against the production build at `http://127.0.0.1:42852`. Actions used the portal forms. Storage inspection checked persistence, history and backups.
 
-- On Vite development, startup left an existing aggregate archive gated. After preview and apply, the operator reviewed four exact baseline matches as archive-only and activated the four Faculty workflows in that fixture.
-- On the production build preview, three workflows worked without console setup. An announcement attempt was blocked and saved nothing. Separate reload checks preserved malformed shared data, a malformed notes archive, mixed flags and an empty flag map. A preference alone prevented activation.
+| Gate | Fresh startup | Browser evidence |
+| --- | --- | --- |
+| attendance | Enabled | FAC001 marked STU001 absent and corrected it to present with a reason in CS301, Computer Science 6A. One dated row retained the earlier status. After reload, the Student saw 36/40 → 37/41 and 122/143 → 123/144 overall. Dashboard and Profile showed 85.4%. |
+| assignments | Enabled | Faculty published a 20-mark assignment. Student submitted a link and the pending count fell from one to zero. Faculty opened it and graded 17/20. Student saw the score and matching feedback after reload. Each role received its own publication, submission or evaluation alert. |
+| notes | Enabled | Faculty published separate A and B notes. STU001 saw only A in Notes Hub and Topbar search and opened its link. Assignment and note links used controlled HTTPS responses. |
+| announcements | Enabled | Faculty and Warden published Student notices, retained them, edited their own content and deleted separate test notices. Both portals filtered all four audiences. Other authors' rows lacked edit/delete actions. Students saw the revised notices and campus-wide notice in Hostel Overview. Faculty-only and Warden-only notices reached the correct staff. |
+| rooms | Enabled | WAR001 transferred STU001 from A-102 (2/2 Occupied → 1/2 Available) to A-104 (1/2 Available → 2/2 Occupied). Same-room, full and maintenance targets were disabled. Resident list, Student Hostel Overview and room details reflected the transfer after re-login and refresh. The old room URL showed Room Not Found. |
+| gatePasses | Enabled | Student requested three passes and cancelled one. Warden reviewed the two pending requests, approved one, rejected one and later marked the approved pass returned. History showed the corresponding statuses, a returned filter and read-only rejection. Blank remarks failed. Student cards showed the latest decision and remarks after the display fix. |
+| complaints | Enabled | Student reported a broken lamp. Warden moved it from open through in progress and resolved to closed. Student saw progress remarks, resolution and separate closing remarks. Edit controls disappeared after work began. |
 
-| Path | Evidence |
-| --- | --- |
-| Attendance | FAC001 marked STU001 present in Computer Science 6A, CS301. Faculty history and storage showed one daily row. Student totals changed from 36/40 to 37/41 and 122/143 to 123/144 overall, even with the matching archive. Dashboard and Profile showed 85.4%. Student Attendance displays totals, with dated rows in Faculty history. |
-| Assignments | Student submitted a link and saw Submitted. Dashboard pending count fell from one to zero. Faculty opened the work and graded it 17/20. Student saw Graded, the score and matching feedback. Publication, submission and evaluation bells reached the intended roles. |
-| Notes | Faculty published A and B notes. STU001 saw only A in Notes Hub and Topbar and opened its resource. Student access to Faculty notes and Warden access to Student notes redirected to their own dashboards. |
-| Announcements | In the rehearsal, Faculty retained a Student-only notice. Student received the bell item and saw the full message at `/student/hostel`. Faculty and Warden received no notice notification. |
+## Cross-portal checks
 
-## Automated checks and migration fixtures
+- **Delivery and persistence.** Warden received three request alerts and one complaint alert. Student received three gate decisions and three complaint changes. Faculty's inbox stayed empty in this run. Reading one Student announcement reduced the count from three to two across reload. Marking all read left both staff inboxes unchanged. Announcement edits do not re-notify. Deletion leaves publication notifications intact. A simulated stale Warden read in development showed pending verification, then Refresh / Reconcile confirmed the saved notice without republishing.
+- **Identity and routes.** A guest was redirected to login. Mismatched role credentials failed. Student access to Faculty notes and Warden allocation, and Warden access to Student notes, redirected to the caller's dashboard. Profile contact email and avatar survived logout and a fresh demo login in Hostel Overview.
+- **Layout.** Checked 1536 × 960 and 390 × 844, desktop sidebar collapse/expand, mobile drawer navigation, light/dark switching, refresh and forms in all portals. Faculty attendance and Warden resident and announcement tables scrolled inside their wrappers. Fixed the hidden search container displacing mobile actions and low-contrast staff dialogs in light mode.
+- **Library.** A live Open Library title search returned Pride and Prejudice by Jane Austen. Controlled responses exercised loading, empty, HTTP 503 and successful Retry. Local catalogue stock went from 3/5 to 2/5, survived reload and returned to 3/5 after return. The simulated 503 produced the expected network console error. No unexpected console errors or uncaught application errors were observed in the successful workflow runs. External images and fonts were isolated.
 
-58 Node and 16 Jest tests passed, including six new startup regressions. Services cover transfers, gate-pass history and complaint decisions. Warden workflows still need browser verification.
+## Existing data and test coverage
 
-Clean seeds had zero issues. The unlinked legacy fixture reported **22 items** for review.
+Nine disposable Chrome fixtures covered pre-4A, Task 4A, disabled rooms, an edited imported note, the legacy review set, malformed complaints, backup failure, invalid flags and malformed shared data. Upgrades preserved the original shared bytes, including profile edits and an existing academic row. No-op activation returned null. Invalid data and failed backups stopped the affected operations.
 
-- Semester 6 CS301–CS304 need owner and overlap checks. Aggregate archival created no daily rows.
-- Assignment 1 needs deadline and mapping evidence. Notes n1 and n5 need ownership and class. The remaining five assignments and four notes have conflicting or unmapped authors or subjects.
-- Pass gp-002 and complaints cmp-001–cmp-005 need owner and original room evidence. Past decisions require reviewer evidence.
+The unlinked fixture still reports **22 items for individual review**. Original archives remain intact.
 
-Separate fixtures flagged ambiguous rooms, orphan submissions, invalid authors, duplicate IDs, collisions and invalid envelopes. Repeat migration preserved newer edits, intentional deletions and raw archives.
+- Four Semester 6 aggregates, CS301–CS304, need owner and overlap checks. Archival created no daily rows.
+- Assignments 1–6 and notes n1–n6 lack verified deadlines, classes, authors or subject mappings as applicable. Assignment 1 and notes n1 and n5 need independent evidence even where names match.
+- Pass gp-002 and complaints cmp-001–cmp-005 need verified ownership and original room evidence. Past decisions also require reviewer evidence.
 
-## Before release
+[Automated testing](TESTING.md) passed 64 Node tests and 22 React tests. Service fixtures additionally exercise invalid and unauthorized transitions, cross-hostel and inconsistent transfers, other-author writes, partial setup and concurrent storage changes. React tests verify rendered controls and messages in jsdom. The browser results above are separate.
 
-1. **Tanvi** should correct session-first email precedence in `HostelOverview.jsx`. After re-login, Profile retained the new contact and avatar while Hostel showed the login email and correct avatar. A-102 details opened and A-104 was denied. Confirm historical overlap and Student receipt of transfers and decisions.
-2. **Pranav** should use `getHostelGatePasses()` for history and decision verification, add approved → returned with remarks, and correct Warden announcement author verification, reconciliation, audience filters and modal copy. See the [handoff](SHARED_DATA_API.md#coordinated-portal-follow-up).
-3. **Integration** should rerun the browser cases, outstanding Warden checks, tests, lint, build and whitespace checks after merging corrections. Expand the startup list only after each path passes. Use HTTPS or localhost, writable storage, UUID support and one origin for all demo roles.
-4. **Existing installations** require the [operator procedure](STUDENT_DATA_MIGRATION.md#operator-procedure). Stop writers, back up, rehearse on a copy, review profile conflicts and individual archive IDs, apply verified mappings and preview again. Resolve pending imports and blockers including room dependencies. Activate one verified gate at a time on the target origin and retest after reload.
+## Release boundary
 
-This client-side demo cannot secure real academic records.
+Ready for Task 5 on the demo baseline. An unresolved installation still needs review before affected gates can open. Keep one browser profile, one scheme/host/port and one writer during maintenance. LocalStorage has no cross-tab transactions or cross-device synchronization. Use HTTPS or localhost, writable storage and UUID support. Demo credentials and role checks are client-side. Real student records require a secure backend and server-side authorization.

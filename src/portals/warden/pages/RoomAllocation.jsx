@@ -23,20 +23,10 @@ import Toast from '../../../components/ui/Toast/Toast';
 import WardenStatCard from '../components/WardenStatCard';
 import WardenStateNotice from '../components/WardenStateNotice';
 import WardenAllocationModal from '../components/WardenAllocationModal';
-import { getRoomStatusVariant } from '../utils/wardenHelpers';
+import { maintenance as isMaintenanceRoom } from '../../../services/studentRecords';
+import { countAvailableBeds, getBedStats, getRoomStatusVariant } from '../utils/wardenHelpers';
 import '../warden.css';
 import './RoomAllocation.css';
-
-function isMaintenanceRoom(room) {
-  return String(room?.status || '').toLowerCase() === 'maintenance';
-}
-
-function getBedStats(room) {
-  const capacity = Number(room?.capacity) || 0;
-  const occupiedBeds = Number(room?.occupiedBeds) || 0;
-  const availableBeds = Math.max(capacity - occupiedBeds, 0);
-  return { capacity, occupiedBeds, availableBeds };
-}
 
 function getTargetRoomValidation(room, selectedResidentEntry, alphaBlockId) {
   if (!room || room.blockId !== alphaBlockId) {
@@ -203,10 +193,7 @@ function RoomAllocationContent({ api, assignedBlock, rooms, residents, onRefresh
       const { capacity, availableBeds } = getBedStats(room);
       return !isMaintenanceRoom(room) && capacity > 0 && availableBeds === 0;
     }).length;
-    const totalAvailableBeds = rooms.reduce(
-      (sum, room) => sum + (isMaintenanceRoom(room) ? 0 : getBedStats(room).availableBeds),
-      0,
-    );
+    const totalAvailableBeds = countAvailableBeds(rooms);
 
     return {
       totalRooms,

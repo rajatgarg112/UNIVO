@@ -215,7 +215,7 @@ const Topbar = ({ isCollapsed, onToggle }) => {
       {/* ── Right-aligned controls (Search, Theme, Notification, User Avatar) ── */}
       <div className="topbar-right-controls">
         {/* ── Global Search with Dropdown ── */}
-        <div ref={searchContainerRef} style={{ position: 'relative', width: '320px' }}>
+        <div ref={searchContainerRef} className="topbar-search-container">
           <form className="topbar-search" onSubmit={handleSearchSubmit}>
             <span className="topbar-search-icon">
               <Search size={16} />

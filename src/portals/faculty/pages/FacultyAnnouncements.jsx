@@ -202,10 +202,7 @@ export default function FacultyAnnouncements() {
         <div className="faculty-alert faculty-alert-warning" role="status">
           <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
-            <strong>Integration Pending:</strong> Announcement writes are gated by{' '}
-            <code>uv_shared_cutover.announcements</code> until workflow activation is completed by
-            Arnav. Publishing, editing, or deleting will report the gate error without bypassing
-            shared storage.
+            <strong>Announcements paused.</strong> Check Demo setup at the top of this page before saving changes.
           </div>
         </div>
       )}

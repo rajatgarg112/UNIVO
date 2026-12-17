@@ -248,10 +248,7 @@ export default function FacultyAssignments() {
         <div className="faculty-alert faculty-alert-warning" role="status">
           <AlertTriangle size={18} style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
-            <strong>Integration Pending:</strong> Assignment writes are gated by{' '}
-            <code>uv_shared_cutover.assignments</code> until workflow activation review is
-            completed by Arnav. Creating, editing, or deleting will report the cutover gate error
-            without modifying separate storage.
+            <strong>Assignments paused.</strong> Check Demo setup at the top of this page before saving changes.
           </div>
         </div>
       )}

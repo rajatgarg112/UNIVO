@@ -123,22 +123,7 @@ function HostelRequests() {
     return () => clearTimeout(timer);
   }, [toast]);
 
-  // Builds a lookup table mapping each room ID to its display room number
-  const roomNumberById = useMemo(() => {
-    if (!api || typeof api.getRooms !== 'function') {
-      return {};
-    }
-    const rooms = api.getRooms();
-    const map = {};
-    for (const room of rooms) {
-      if (room && room.id) {
-        map[room.id] = room.roomNumber || '';
-      }
-    }
-    return map;
-  }, [api]);
-
-  // Loads the logged-in student's complaints from shared data and attaches room numbers
+  // The service resolves only the original rooms of this student’s complaints.
   const complaints = useMemo(() => {
     if (!user || !user.id || !api || typeof api.getStudentComplaints !== 'function') {
       return [];
@@ -147,9 +132,8 @@ function HostelRequests() {
     return rawComplaints.map((item) => ({
       ...item,
       status: normalizeStatus(item.status),
-      roomNumber: roomNumberById[item.roomId] || '',
     }));
-  }, [api, user, roomNumberById]);
+  }, [api, user]);
 
   // Calculates summary counts for the statistics cards using shared lowercase statuses
   const stats = useMemo(() => {

@@ -16,6 +16,7 @@ import Badge from '../../../components/ui/Badge/Badge';
 import ProgressRing from '../../../components/ui/ProgressRing/ProgressRing';
 import WardenStatCard from '../components/WardenStatCard';
 import WardenStateNotice from '../components/WardenStateNotice';
+import { countAvailableBeds } from '../utils/wardenHelpers';
 import '../warden.css';
 
 function getRoomStatusVariant(status) {
@@ -97,7 +98,7 @@ export default function HostelOverview() {
   const totalRooms = rooms.length;
   const totalCapacity = rooms.reduce((sum, room) => sum + (Number(room.capacity) || 0), 0);
   const occupiedBeds = rooms.reduce((sum, room) => sum + (Number(room.occupiedBeds) || 0), 0);
-  const availableBeds = Math.max(totalCapacity - occupiedBeds, 0);
+  const availableBeds = countAvailableBeds(rooms);
   const occupancyPct = totalCapacity > 0 ? Math.round((occupiedBeds / totalCapacity) * 100) : 0;
 
   const availableRoomsCount = rooms.filter(
@@ -281,8 +282,7 @@ export default function HostelOverview() {
                 {occupiedBeds} of {totalCapacity} beds occupied
               </span>
               <span className="warden-occupancy-sub">
-                {availableBeds} vacant bed{availableBeds === 1 ? '' : 's'} across {totalRooms} room
-                {totalRooms === 1 ? '' : 's'}
+                {totalCapacity - occupiedBeds} vacant · {availableBeds} available for allocation
               </span>
             </div>
           </div>
